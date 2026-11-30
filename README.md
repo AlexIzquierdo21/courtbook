@@ -2,6 +2,8 @@
 
 API REST para reservar pistas de pádel y tenis en clubes, con arquitectura hexagonal. La construyo en abierto en mi canal de YouTube, [DeepCodeIA](https://www.youtube.com/@deepcodeia).
 
+▶️ Vídeo: [Docker desde cero: dockeriza tu API paso a paso](https://www.youtube.com/watch?v=aM80ovefAcw), donde dockerizamos este proyecto.
+
 ## Estado actual
 
 El proyecto avanza por módulos: primero `user`, después `club` y por último `reservation`. Hoy solo existe el módulo de usuarios.
