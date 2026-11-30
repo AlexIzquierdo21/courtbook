@@ -2,22 +2,53 @@
 
 Base: `/api/v1`. JSON. Fechas ISO-8601 sin zona (`2026-11-20T18:00:00`), siempre `Europe/Madrid`. Importes como string decimal (`"12.50"`) para no perder precisión.
 
-Cabecera de identidad (fase 1): `X-User-Id: <id>` en todos los endpoints de reservas. Si falta o no es numérica → 400. Si el usuario no existe → 404.
+Cabecera de identidad (fase 1, hasta que haya login): `X-User-Id: <uuid>` en los endpoints de reservas y en los de admin. Si falta o no es un UUID válido → 400. Si el usuario no existe → 404. Si el endpoint es de admin y el usuario no lo es → 403 `ADMIN_REQUIRED`.
+
+Endpoints de admin: `POST /clubs`, `POST /clubs/{id}/courts`, `POST /courts/{id}/deactivate`, `POST /admin/invitations`.
 
 ## Usuarios
 
 ### `POST /users` → 201
+Público (sin cabecera).
 ```json
-{ "name": "Alex", "email": "alex@example.com", "role": "PLAYER" }
+{ "firstName": "Alex", "lastName": "Izquierdo", "email": "alex@example.com", "password": "unaClaveLarga" }
 ```
-Validación: `name` 1–100, `email` válido, `role` obligatorio.
+Validación: nombres de 1 a 100 caracteres, `email` válido, `password` con las reglas de D14 (la validación real la hace `PlainPassword`; en el DTO basta con `@NotBlank`). **No hay campo `role`**: si llega, se ignora y el usuario es siempre `PLAYER`.
 Respuesta y `Location: /api/v1/users/{id}`:
 ```json
-{ "id": 1, "name": "Alex", "email": "alex@example.com", "role": "PLAYER" }
+{ "id": "3f2b8c1e-7a4d-4e9b-9c61-2d5e8f0a1b7c", "firstName": "Alex", "lastName": "Izquierdo", "email": "alex@example.com", "role": "PLAYER" }
 ```
+Nunca devuelvas `password` ni `passwordHash`, en ninguna respuesta.
 Errores: 400, 409 `EMAIL_ALREADY_REGISTERED`.
 
 ### `GET /users/{id}` → 200 | 404
+
+## Invitaciones de ADMIN
+
+### `POST /admin/invitations` → 201 (admin)
+```json
+{ "email": "nuevo.admin@example.com" }
+```
+Respuesta, **sin el token** (el token solo sale por `InvitationNotifier`, que en la fase 1 lo escribe en el log):
+```json
+{ "id": "9a1c...", "email": "nuevo.admin@example.com", "status": "PENDING", "expiresAt": "2026-11-21T12:00:00" }
+```
+Errores: 400, 403 `ADMIN_REQUIRED`, 409 `EMAIL_ALREADY_REGISTERED`.
+
+### `POST /admin/invitations/accept` → 201
+Público: el token es la credencial.
+```json
+{ "token": "q3J0...base64url", "firstName": "Ana", "lastName": "García", "password": "otraClaveLarga" }
+```
+Respuesta: el usuario creado, con `role: ADMIN`. El email sale de la invitación.
+
+| HTTP | Código | Cuándo |
+|---|---|---|
+| 404 | `INVITATION_NOT_FOUND` | token desconocido |
+| 409 | `CONCURRENT_MODIFICATION` | dos aceptaciones simultáneas |
+| 409 | `EMAIL_ALREADY_REGISTERED` | el email se registró después de invitar |
+| 422 | `INVITATION_EXPIRED` | |
+| 422 | `INVITATION_NOT_PENDING` | ya aceptada o revocada |
 
 ## Clubes
 
@@ -34,7 +65,7 @@ Errores: 400, 409 `EMAIL_ALREADY_REGISTERED`.
   ]
 }
 ```
-Errores: 400 (incluido `closesAt <= opensAt`), 409 si el nombre ya existe.
+Errores: 400 (incluido `closesAt <= opensAt`), 403 `ADMIN_REQUIRED`, 409 `CLUB_NAME_ALREADY_EXISTS`.
 
 ### `GET /clubs` → 200 (lista) · `GET /clubs/{id}` → 200 | 404
 
@@ -49,10 +80,11 @@ Respuesta:
 { "id": 10, "clubId": 1, "name": "Pista 1", "sport": "PADEL", "slotMinutes": 90,
   "offPeakPrice": "18.00", "peakPrice": "28.00", "active": true }
 ```
-Errores: 400, 404 club, 409 nombre repetido en el club.
+Errores: 400, 403 `ADMIN_REQUIRED`, 404 `CLUB_NOT_FOUND`, 409 `COURT_NAME_ALREADY_EXISTS`.
 
 ### `GET /clubs/{clubId}/courts` → 200
 ### `POST /courts/{courtId}/deactivate` → 200 (idempotente)
+Errores: 403 `ADMIN_REQUIRED`, 404 `COURT_NOT_FOUND`.
 
 ## Disponibilidad
 
@@ -81,7 +113,7 @@ Cabecera `X-User-Id`.
 Respuesta y `Location: /api/v1/reservations/{id}`:
 ```json
 {
-  "id": 100, "courtId": 10, "userId": 1,
+  "id": 100, "courtId": 10, "userId": "3f2b8c1e-7a4d-4e9b-9c61-2d5e8f0a1b7c",
   "start": "2026-11-20T18:30:00", "end": "2026-11-20T20:00:00",
   "price": "28.00", "status": "CONFIRMED", "penalty": "0.00",
   "createdAt": "2026-11-18T09:12:03.123", "cancelledAt": null
@@ -117,6 +149,17 @@ Devuelve la reserva con `status: CANCELLED`, `penalty` y `cancelledAt`.
 | 422 | `CANCELLATION_NOT_ALLOWED` | ya cancelada o ya empezada |
 
 Por qué `POST .../cancel` y no `DELETE`: la reserva no desaparece, cambia de estado y devuelve un resultado (penalización).
+
+## Mapeo de excepciones a HTTP
+
+| Tipo | HTTP |
+|---|---|
+| Bean Validation del DTO | 400 `VALIDATION_ERROR` |
+| Validación de value objects (`INVALID_EMAIL`, `INVALID_PASSWORD`, `INVALID_USER`) | 400 |
+| `*_NOT_FOUND` | 404 |
+| `ADMIN_REQUIRED` | 403 |
+| `*_ALREADY_*`, `SLOT_ALREADY_BOOKED`, `CONCURRENT_MODIFICATION` | 409 |
+| Reglas de negocio (`INVALID_SLOT`, `SLOT_IN_PAST`, `MAX_ACTIVE_RESERVATIONS`, `INVITATION_EXPIRED`...) | 422 |
 
 ## Formato de error (RFC 9457)
 

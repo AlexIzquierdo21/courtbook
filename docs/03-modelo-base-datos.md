@@ -6,6 +6,7 @@ MySQL 8.4, InnoDB, `utf8mb4`. Esquema gestionado **solo** por Flyway (`spring.jp
 
 ```
 app_user 1 ──── * reservation * ──── 1 court * ──── 1 club 1 ──── * peak_window
+app_user 1 ──── * admin_invitation   (invited_by)
 ```
 
 ## Tablas
@@ -15,12 +16,36 @@ app_user 1 ──── * reservation * ──── 1 court * ──── 1 cl
 
 | Columna | Tipo | Restricciones |
 |---|---|---|
-| id | BIGINT | PK, AUTO_INCREMENT |
-| name | VARCHAR(100) | NOT NULL |
+| id | BINARY(16) | PK |
+| first_name | VARCHAR(100) | NOT NULL |
+| last_name | VARCHAR(100) | NOT NULL |
 | email | VARCHAR(255) | NOT NULL, UNIQUE (`uk_app_user_email`) |
+| password_hash | VARCHAR(100) | NOT NULL (BCrypt son 60 caracteres; deja margen por si cambias de algoritmo) |
 | role | VARCHAR(20) | NOT NULL, CHECK in ('PLAYER','ADMIN') |
 | version | BIGINT | NOT NULL DEFAULT 0 |
 | created_at | DATETIME(6) | NOT NULL |
+
+**`UUID` no es un tipo de MySQL.** Has escrito `UUID` en esta tabla y la migración fallaría. Usa `BINARY(16)`: ocupa 16 bytes, frente a los 36 de `CHAR(36)`. En la entidad, mapea `java.util.UUID` y comprueba con `ddl-auto: validate` que Hibernate lo espera como `binary(16)`. Si no es así, fuérzalo con `@JdbcTypeCode(SqlTypes.BINARY)`. Para consultar a mano en MySQL: `BIN_TO_UUID(id)`.
+
+### `admin_invitation`
+
+| Columna | Tipo | Restricciones |
+|---|---|---|
+| id | BINARY(16) | PK |
+| email | VARCHAR(255) | NOT NULL |
+| token_hash | CHAR(64) | NOT NULL, UNIQUE (`uk_admin_invitation_token`) |
+| invited_by | BINARY(16) | NOT NULL, FK → app_user(id) |
+| status | VARCHAR(20) | NOT NULL, CHECK in ('PENDING','ACCEPTED','REVOKED') |
+| created_at | DATETIME(6) | NOT NULL |
+| expires_at | DATETIME(6) | NOT NULL |
+| accepted_at | DATETIME(6) | NULL |
+| version | BIGINT | NOT NULL DEFAULT 0 |
+
+Índices: `idx_admin_invitation_email_status (email, status)`.
+
+Por qué el hash y no el token: si alguien lee la BD (un backup, un log de queries), con el hash no puede aceptar la invitación. SHA-256 basta aquí (no BCrypt) porque el token es aleatorio y largo; no hay diccionario contra el que atacar.
+
+Un solo uso con dos usuarios aceptando el mismo token a la vez: lo cubre `@Version`. El segundo commit falla y devuelve `CONCURRENT_MODIFICATION`, y si reintenta recibe `INVITATION_NOT_PENDING`.
 
 ### `club`
 
@@ -65,7 +90,7 @@ Restricciones: `uk_court_club_name (club_id, name)`.
 |---|---|---|
 | id | BIGINT | PK |
 | court_id | BIGINT | NOT NULL, FK → court(id) |
-| user_id | BIGINT | NOT NULL, FK → app_user(id) |
+| user_id | BINARY(16) | NOT NULL, FK → app_user(id) |
 | start_at | DATETIME | NOT NULL |
 | end_at | DATETIME | NOT NULL, CHECK `end_at > start_at` |
 | price | DECIMAL(8,2) | NOT NULL |
@@ -99,17 +124,29 @@ En Hibernate, `active_marker` se mapea como de solo lectura (`insertable = false
 |---|---|
 | Dos usuarios reservan la misma franja a la vez | Índice único (arriba). No es bloqueo optimista; es una restricción. |
 | Dos cancelaciones / cancelación y modificación simultáneas de la misma reserva | `@Version` en `reservation`. El segundo `UPDATE` falla → `ConcurrentModificationException` → 409. |
-| El mismo usuario lanza 2 reservas en paralelo teniendo 2 activas con máximo 3 | Ambas cuentan 2 y crean la 3.ª y la 4.ª. Solución: `UserRepository.lockForBooking(userId)` incrementa la `version` de `app_user` dentro de la transacción de reserva (`OPTIMISTIC_FORCE_INCREMENT`). La segunda transacción falla al hacer commit → 409, el cliente reintenta y ya recibe `MAX_ACTIVE_RESERVATIONS`. |
+| El mismo usuario lanza 2 reservas en paralelo teniendo 2 activas con máximo 3 | Ambas cuentan 2 y crean la 3.ª y la 4.ª. Solución: `BookingQuotaLock.acquire(userId)` carga (o crea) la fila de `booking_quota` del usuario y le sube la `version` dentro de la transacción de reserva (`OPTIMISTIC_FORCE_INCREMENT`). La segunda transacción falla al hacer commit → 409; el cliente reintenta y ya recibe `MAX_ACTIVE_RESERVATIONS`. Si las dos crean la fila a la vez, choca la PK y también es un 409. |
 
 Entiende bien el tercer caso: es el que más se pregunta en entrevistas.
+
+Por qué una tabla propia y no la `version` de `app_user`: `app_user` es del módulo `user`, y `reservation` no puede tocar el repositorio ni la tabla de otro módulo (doc 01). Además, mezclarías dos motivos de cambio en una misma versión: editar el perfil haría fallar una reserva.
+
+### `booking_quota` (módulo `reservation`)
+
+| Columna | Tipo | Restricciones |
+|---|---|---|
+| user_id | BINARY(16) | PK, FK → app_user(id) |
+| version | BIGINT | NOT NULL DEFAULT 0 |
 
 ## Migraciones previstas
 
 | Fichero | Contenido |
 |---|---|
 | `V1__create_app_user.sql` | `app_user` |
-| `V2__create_club_and_peak_window.sql` | `club`, `peak_window` |
-| `V3__create_court.sql` | `court` |
-| `V4__create_reservation.sql` | `reservation` + columna generada + índices |
+| `V2__create_admin_invitation.sql` | `admin_invitation` |
+| `V3__create_club_and_peak_window.sql` | `club`, `peak_window` |
+| `V4__create_court.sql` | `court` |
+| `V5__create_reservation.sql` | `reservation` + columna generada + índices, y `booking_quota` |
+
+El primer ADMIN **no** va en una migración (D16).
 
 Nunca edites una migración ya aplicada: crea una nueva. Datos de prueba solo en tests, no en migraciones de producción.
