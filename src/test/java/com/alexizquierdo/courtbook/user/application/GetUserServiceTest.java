@@ -18,7 +18,7 @@ class GetUserServiceTest {
 
     @Test
     void returnsTheStoredUser() {
-        User user = repository.save(User.create("Ana", "López", Email.of("ana@x.com"), new PasswordHash("hashed:Secret1!")));
+        User user = repository.save(User.create("Ana", "López", Email.of("ana@x.com"), new PasswordHash("hashed:existing-user")));
 
         assertThat(service.getUserById(user.getId())).isEqualTo(user);
     }
