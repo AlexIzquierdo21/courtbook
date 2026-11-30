@@ -47,6 +47,8 @@ Paquete base: `com.alexizquierdo.courtbook`.
 
 No hace falta instalar Maven ni MySQL.
 
+¿No tienes JDK 25? Solo con Docker también puedes: la imagen compila el proyecto dentro del contenedor. Ve a [Con Docker](#con-docker).
+
 ## Pruébalo en 2 minutos
 
 ```bash
@@ -142,6 +144,8 @@ docker run --rm -p 8080:8080 \
 ```
 
 Esas credenciales son los valores por defecto de desarrollo de `compose.yaml`.
+
+En Linux, `host.docker.internal` no existe por defecto: añade `--add-host=host.docker.internal:host-gateway` al `docker run`.
 
 ## Principios de arquitectura
 
