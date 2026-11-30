@@ -1,12 +1,32 @@
 # CourtBook
 
-API REST para reservar pistas deportivas (pádel y tenis) en clubes. Proyecto de aprendizaje con **arquitectura hexagonal**, nivel intermedio.
+API REST para reservar pistas de pádel y tenis en clubes, con arquitectura hexagonal. La construyo en abierto en mi canal de YouTube, [DeepCodeIA](https://www.youtube.com/@deepcodeia).
 
-> Este documento y los de `docs/` son el encargo. Tú implementas; yo reviso. Si algo de la especificación te parece mal, discútelo antes de picar, no después.
+▶️ Vídeo: [Docker desde cero: dockeriza tu API paso a paso](https://www.youtube.com/watch?v=aM80ovefAcw), donde dockerizamos este proyecto.
 
-## Qué es
+## Estado actual
 
-Un usuario consulta la disponibilidad de una pista para un día, ve el precio de cada franja (punta o valle) y reserva. Puede cancelar; si cancela con menos de 24 h de antelación, se le aplica una penalización. El sistema garantiza que **nunca** haya dos reservas confirmadas en la misma pista y franja, incluso con peticiones concurrentes.
+El proyecto avanza por módulos: primero `user`, después `club` y por último `reservation`. Hoy solo existe el módulo de usuarios.
+
+| Ya funciona | |
+|---|---|
+| Registro de usuarios | `POST /api/v1/users`. Contraseña con hash BCrypt; siempre se registra como `PLAYER` |
+| Consulta de usuarios | `GET /api/v1/users/{id}` |
+| Primer `ADMIN` | Se crea al arrancar a partir de variables de entorno |
+| Errores | Formato `ProblemDetail` (RFC 9457) con un campo `code` |
+| Docker | `Dockerfile` multi-stage; MySQL local con `compose.yaml` |
+| CI | GitHub Actions ejecuta `./mvnw verify` en cada PR contra `develop` y `main` |
+
+| Lo siguiente | |
+|---|---|
+| Invitaciones de `ADMIN` | Un admin invita por email con un token de un solo uso que caduca a las 72 h |
+| Clubes y pistas | Alta (solo `ADMIN`) y consulta, con horario, horas punta y precios |
+| Reservas | Disponibilidad por día, reservar, cancelar con penalización si faltan menos de 24 h, listar mis reservas |
+| Concurrencia | Nunca dos reservas confirmadas en la misma pista y franja, ni con peticiones simultáneas |
+| Fase 2 | Login con email y contraseña (Spring Security + JWT) |
+| Fase 3 | Login con Google |
+
+El detalle, sesión a sesión, está en la [hoja de ruta](docs/06-hoja-de-ruta.md).
 
 ## Stack
 
@@ -22,33 +42,125 @@ Un usuario consulta la disponibilidad de una pista para un día, ve el precio de
 
 Paquete base: `com.alexizquierdo.courtbook`.
 
-## Alcance (fase 1)
+## Requisitos
 
-- Registro de usuarios con contraseña (hash BCrypt). Todos se registran como `PLAYER`.
-- Invitaciones de `ADMIN`: un admin invita por email con un token de un solo uso que caduca a las 72 h.
-- Creación del primer `ADMIN` al arrancar, a partir de la configuración.
-- Alta (solo `ADMIN`) y consulta de clubes, con su horario y sus ventanas de hora punta.
-- Alta (solo `ADMIN`) y consulta de pistas de un club, con deporte, duración de franja y precios punta/valle.
-- Consulta de disponibilidad de una pista para un día: franjas libres/ocupadas y precio de cada una.
-- Crear reserva de una franja.
-- Cancelar reserva, con penalización si faltan menos de 24 h.
-- Listar mis reservas (activas e históricas).
-- Notificación al crear y cancelar, a través de un puerto con un adaptador falso (log).
-- Control de concurrencia: sin solapes garantizados por la BD y bloqueo optimista.
-- Errores con formato `ProblemDetail` (RFC 9457).
+- JDK 25.
+- Docker, con Docker Desktop abierto. Lo usan el arranque local y los tests.
 
-## Fuera de alcance (fase 1)
+No hace falta instalar Maven ni MySQL.
 
-- Login. En la fase 1 el usuario se identifica con la cabecera `X-User-Id`, y los endpoints de admin comprueban el rol de ese usuario. **Fase 2:** login con email y contraseña (JWT). **Fase 3:** login con Google.
-- Recuperar la contraseña, verificar el email, promocionar a admin a un jugador que ya existe.
-- Pagos reales. La penalización se registra como importe, no se cobra.
-- Reservas de varias franjas seguidas, reservas recurrentes, listas de espera.
-- Partidos abiertos, invitar jugadores, dividir el pago.
-- Notificaciones reales (email, push).
-- Varias zonas horarias. Todo en `Europe/Madrid`.
-- Front-end, paginación avanzada, caché, métricas.
+¿No tienes JDK 25? Solo con Docker también puedes: la imagen compila el proyecto dentro del contenedor. Ve a [Con Docker](#con-docker).
+
+## Pruébalo en 2 minutos
+
+```bash
+git clone https://github.com/AlexIzquierdo21/courtbook.git
+cd courtbook
+./mvnw spring-boot:run
+```
+
+`spring-boot:run` levanta sola la MySQL de `compose.yaml`, publicada en el puerto **3307** para no chocar con una MySQL local, y aplica las migraciones de Flyway. La API queda en `http://localhost:8080`.
+
+### Crear un usuario
+
+```bash
+curl -i -X POST http://localhost:8080/api/v1/users \
+  -H 'Content-Type: application/json' \
+  -d '{"firstName":"Marta","lastName":"Sanz","email":"marta@example.com","password":"Pista-2026"}'
+```
+
+```http
+HTTP/1.1 201
+Location: /api/v1/users/de8a6b39-66c9-4497-986e-a670e46455e3
+Content-Type: application/json
+
+{"id":"de8a6b39-66c9-4497-986e-a670e46455e3","firstName":"Marta","lastName":"Sanz","email":"marta@example.com","role":"PLAYER"}
+```
+
+- La contraseña necesita al menos 8 caracteres (máximo 72 bytes), sin espacios, con mayúscula, minúscula, dígito y un carácter especial.
+- No hay campo `role`: si lo envías, se ignora y el usuario es siempre `PLAYER`.
+- La respuesta nunca incluye la contraseña ni su hash.
+
+### Consultarlo por id
+
+Usa el `id` de la respuesta anterior:
+
+```bash
+curl -i http://localhost:8080/api/v1/users/de8a6b39-66c9-4497-986e-a670e46455e3
+```
+
+```http
+HTTP/1.1 200
+Content-Type: application/json
+
+{"id":"de8a6b39-66c9-4497-986e-a670e46455e3","firstName":"Marta","lastName":"Sanz","email":"marta@example.com","role":"PLAYER"}
+```
+
+### Errores
+
+Los errores siguen RFC 9457. Por ejemplo, si registras dos veces el mismo email:
+
+```http
+HTTP/1.1 409
+Content-Type: application/problem+json
+
+{"detail":"Email is already registered","instance":"/api/v1/users","status":409,"title":"Email already registered","type":"https://courtbook.dev/errors/email-already-registered","code":"EMAIL_ALREADY_REGISTERED"}
+```
+
+Otros casos: un email o una contraseña inválidos devuelven 400 (`INVALID_EMAIL`, `INVALID_PASSWORD`), y un id que no existe devuelve 404 (`USER_NOT_FOUND`).
+
+### Primer ADMIN (opcional)
+
+Al arrancar, si no existe ningún `ADMIN`, se crea uno con estas variables de entorno:
+
+```bash
+export COURTBOOK_BOOTSTRAP_ADMIN_EMAIL=admin@courtbook.local
+export COURTBOOK_BOOTSTRAP_ADMIN_PASSWORD='Cambia-3sto'
+./mvnw spring-boot:run
+```
+
+En el log verás `Bootstrap ADMIN created: admin@courtbook.local`. Sin las variables, la app arranca igual y lo avisa con un `WARN`. No pongas estos valores en `application.yaml`.
+
+## Ejecutar los tests
+
+```bash
+./mvnw verify
+```
+
+Los tests de persistencia y de integración usan Testcontainers, así que Docker tiene que estar abierto.
+
+## Con Docker
+
+```bash
+docker build -t courtbook .
+```
+
+La imagen solo trae la aplicación: necesita una MySQL accesible, que se le indica con variables de entorno. Por ejemplo, contra la MySQL de `compose.yaml` (`docker compose up -d`) con Docker Desktop:
+
+```bash
+docker run --rm -p 8080:8080 \
+  -e SPRING_DATASOURCE_URL=jdbc:mysql://host.docker.internal:3307/courtbook \
+  -e SPRING_DATASOURCE_USERNAME=courtbook \
+  -e SPRING_DATASOURCE_PASSWORD=courtbook_dev \
+  courtbook
+```
+
+Esas credenciales son los valores por defecto de desarrollo de `compose.yaml`.
+
+En Linux, `host.docker.internal` no existe por defecto: añade `--add-host=host.docker.internal:host-gateway` al `docker run`.
+
+## Principios de arquitectura
+
+1. El dominio es Java puro: ni Spring, ni JPA, ni Lombok. Si quitas Spring del classpath, `domain` y `application` siguen compilando.
+2. Los casos de uso son interfaces (puertos de entrada). Sus implementaciones se registran con `@Bean`, nunca con `@Service`.
+3. El tiempo se obtiene de un puerto `ClockPort`. Nada de `LocalDateTime.now()` fuera del adaptador.
+4. Las entidades JPA solo existen en el adaptador de persistencia.
+5. `@Transactional` solo en infraestructura (adaptador o configuración).
+6. Cada regla de [05 – Reglas de negocio](docs/05-reglas-negocio.md) tiene al menos un test.
 
 ## Documentación
+
+La carpeta `docs/` describe el diseño completo de la fase 1, incluidas las partes que aún no están implementadas.
 
 | Documento | Contenido |
 |---|---|
@@ -60,28 +172,10 @@ Paquete base: `com.alexizquierdo.courtbook`.
 | [05 – Reglas de negocio](docs/05-reglas-negocio.md) | Reglas y casos límite que deben tener test |
 | [06 – Hoja de ruta](docs/06-hoja-de-ruta.md) | Sesiones de 1–2 h con criterios de aceptación |
 
-## Cómo arrancar (lo completas tú en la sesión 0)
+## Cómo contribuir
 
-```bash
-./mvnw spring-boot:run   # levanta MySQL con compose automáticamente
-./mvnw verify            # tests, incluidos los de Testcontainers
-```
+1. Haz un fork y crea una rama desde `develop`.
+2. Comprueba que `./mvnw verify` pasa.
+3. Abre una PR contra `develop` (no contra `main`).
 
-### Primer ADMIN (D16)
-
-Al arrancar, si no existe ningún `ADMIN`, se crea uno con estas variables de entorno. Sin ellas la app arranca igual y lo avisa con un `WARN`. Nunca las pongas con valores en `application.yaml`.
-
-```bash
-export COURTBOOK_BOOTSTRAP_ADMIN_EMAIL=admin@courtbook.local
-export COURTBOOK_BOOTSTRAP_ADMIN_PASSWORD='Cambia-3sto'   # reglas de D14
-./mvnw spring-boot:run
-```
-
-## Normas no negociables
-
-1. El dominio es Java puro: ni Spring, ni JPA, ni Lombok. Si borras Spring del classpath, `domain` y `application` compilan.
-2. Los casos de uso son interfaces (puertos de entrada); sus implementaciones se registran con `@Bean`, nunca con `@Service`.
-3. El tiempo se obtiene de un puerto `ClockPort`. Nada de `LocalDateTime.now()` fuera del adaptador.
-4. Las entidades JPA solo existen en el adaptador de persistencia.
-5. `@Transactional` solo en infraestructura (adaptador o configuración).
-6. Cada regla de `05-reglas-negocio.md` tiene al menos un test.
+Todas las PR pasan por la CI y necesitan mi aprobación antes de fusionarse.
