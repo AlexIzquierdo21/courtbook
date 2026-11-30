@@ -85,7 +85,7 @@ class AdminBootstrapRunnerTest {
         assertThatThrownBy(() -> runner("not-an-email", PASSWORD).run(NO_ARGS))
                 .isInstanceOf(InvalidEmailException.class);
 
-        repository.save(User.create("Ana", "López", Email.of(EMAIL), new PasswordHash("hashed:Secret1!")));
+        repository.save(User.create("Ana", "López", Email.of(EMAIL), new PasswordHash("hashed:existing-user")));
         assertThatThrownBy(() -> runner(EMAIL, PASSWORD).run(NO_ARGS))
                 .isInstanceOf(EmailAlreadyRegisteredException.class);
 
