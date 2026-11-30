@@ -16,7 +16,8 @@ public class AdminBootstrapRunner implements ApplicationRunner {
     private final BootstrapAdminUseCase bootstrapAdminUseCase;
     private final BootstrapAdminProperties properties;
 
-    public AdminBootstrapRunner(BootstrapAdminUseCase bootstrapAdminUseCase, BootstrapAdminProperties properties) {
+    public AdminBootstrapRunner(BootstrapAdminUseCase bootstrapAdminUseCase,
+                                BootstrapAdminProperties properties) {
         this.bootstrapAdminUseCase = bootstrapAdminUseCase;
         this.properties = properties;
     }
