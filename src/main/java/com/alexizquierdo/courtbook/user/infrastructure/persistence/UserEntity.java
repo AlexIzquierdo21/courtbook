@@ -6,7 +6,6 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
-import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 
@@ -46,18 +45,15 @@ class UserEntity {
     protected UserEntity() {
     }
 
-    UserEntity(UUID id, String firstName, String lastName, String email, String passwordHash, Role role) {
+    UserEntity(UUID id, String firstName, String lastName, String email, String passwordHash, Role role,
+               LocalDateTime createdAt) {
         this.id = id;
         this.firstName = firstName;
         this.lastName = lastName;
         this.email = email;
         this.passwordHash = passwordHash;
         this.role = role;
-    }
-
-    @PrePersist
-    void onCreate() {
-        createdAt = LocalDateTime.now();
+        this.createdAt = createdAt;
     }
 
     UUID getId() { return id; }

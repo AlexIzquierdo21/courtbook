@@ -21,7 +21,8 @@ src/main/java/com/alexizquierdo/courtbook/
 │   ├── domain/                      # Money, DomainException, ConcurrentModificationException
 │   ├── application/port/out/        # ClockPort
 │   └── infrastructure/
-│       ├── clock/                   # SystemClockAdapter
+│       ├── clock/                   # SystemClockAdapter (Europe/Madrid, D11)
+│       ├── config/                  # SharedConfiguration (@Bean ClockPort)
 │       └── rest/                    # GlobalExceptionHandler (@RestControllerAdvice)
 │
 ├── user/

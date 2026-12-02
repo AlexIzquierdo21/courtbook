@@ -1,5 +1,6 @@
 package com.alexizquierdo.courtbook.user.infrastructure.config;
 
+import com.alexizquierdo.courtbook.shared.application.port.out.ClockPort;
 import com.alexizquierdo.courtbook.user.application.port.in.BootstrapAdminUseCase;
 import com.alexizquierdo.courtbook.user.application.port.in.GetUserQuery;
 import com.alexizquierdo.courtbook.user.application.port.in.RegisterUserUseCase;
@@ -29,8 +30,8 @@ public class UserConfiguration {
     }
 
     @Bean
-    UserRepository userRepository(SpringDataUserRepository springDataUserRepository) {
-        return new UserPersistenceAdapter(springDataUserRepository);
+    UserRepository userRepository(SpringDataUserRepository springDataUserRepository, ClockPort clock) {
+        return new UserPersistenceAdapter(springDataUserRepository, clock);
     }
 
     @Bean
