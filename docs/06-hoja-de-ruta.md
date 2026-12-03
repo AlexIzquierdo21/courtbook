@@ -2,7 +2,7 @@
 
 Sesiones de 1–2 h. Se avanza **por módulo y de punta a punta**: primero `user` entero (dominio → aplicación → persistencia → REST), después `club` y por último `reservation`. Dentro de cada módulo, de dentro hacia fuera. No pases a la siguiente sesión sin cumplir los criterios de la actual.
 
-**Estado (2026-11-24):** sesiones 0–5 hechas. Siguiente: sesión 6.
+**Estado (2026-12-03):** sesiones 0–6 hechas. Siguiente: sesión 7.
 
 **Definición de hecho (todas las sesiones):** `./mvnw verify` en verde, sin código comentado ni `TODO` sin explicar, un commit por sesión con mensaje claro (`feat(user): add Email value object`). Me pasas el diff o el commit y lo reviso.
 
@@ -81,7 +81,12 @@ Decisiones tomadas:
 - La caducidad, `invitation-ttl: 72h`, como parámetro de configuración que llega al servicio.
 
 Criterios:
-- [ ] Todos los casos de R9 excepto el de concurrencia, en verde y sin Spring, con un `ClockPort` fijo.
+- [x] Todos los casos de R9 excepto el de concurrencia, en verde y sin Spring, con un `ClockPort` fijo.
+
+Decisiones tomadas:
+- Al invitar se mira el rol antes que el email: un `PLAYER` recibe `ADMIN_REQUIRED` aunque el email exista, y no averigua qué emails están registrados.
+- Al aceptar, la contraseña se valida antes de buscar el token; después, el orden del doc 02 (no existe → caducada/no pendiente → email ya registrado).
+- La caducidad llega a `InviteAdminService` como `Duration` en el constructor; la propiedad `invitation-ttl` se cablea en la sesión 7, con el resto de beans.
 
 ## Sesión 7 – Invitaciones: persistencia y REST
 - `V2__create_admin_invitation.sql`, entidad con `@Version`, adaptador.
