@@ -6,20 +6,20 @@ API REST para reservar pistas de pádel y tenis en clubes, con arquitectura hexa
 
 ## Estado actual
 
-El proyecto avanza por módulos: primero `user`, después `club` y por último `reservation`. Hoy solo existe el módulo de usuarios.
+El proyecto avanza por módulos: primero `user`, después `club` y por último `reservation`. Hoy existe el módulo de usuarios, completo.
 
 | Ya funciona | |
 |---|---|
 | Registro de usuarios | `POST /api/v1/users`. Contraseña con hash BCrypt; siempre se registra como `PLAYER` |
 | Consulta de usuarios | `GET /api/v1/users/{id}` |
 | Primer `ADMIN` | Se crea al arrancar a partir de variables de entorno |
+| Invitaciones de `ADMIN` | `POST /api/v1/admin/invitations` y `.../accept`. Token de un solo uso que caduca a las 72 h; en la BD solo está su hash |
 | Errores | Formato `ProblemDetail` (RFC 9457) con un campo `code` |
 | Docker | `Dockerfile` multi-stage; MySQL local con `compose.yaml` |
 | CI | GitHub Actions ejecuta `./mvnw verify` en cada PR contra `develop` y `main` |
 
 | Lo siguiente | |
 |---|---|
-| Invitaciones de `ADMIN` | Un admin invita por email con un token de un solo uso que caduca a las 72 h |
 | Clubes y pistas | Alta (solo `ADMIN`) y consulta, con horario, horas punta y precios |
 | Reservas | Disponibilidad por día, reservar, cancelar con penalización si faltan menos de 24 h, listar mis reservas |
 | Concurrencia | Nunca dos reservas confirmadas en la misma pista y franja, ni con peticiones simultáneas |
@@ -120,6 +120,26 @@ export COURTBOOK_BOOTSTRAP_ADMIN_PASSWORD='Cambia-3sto'
 ```
 
 En el log verás `Bootstrap ADMIN created: admin@courtbook.local`. Sin las variables, la app arranca igual y lo avisa con un `WARN`. No pongas estos valores en `application.yaml`.
+
+### Invitar a otro ADMIN
+
+Un `ADMIN` invita con su id en `X-User-Id` (fase 1, sin login):
+
+```bash
+curl -i -X POST http://localhost:8080/api/v1/admin/invitations \
+  -H 'Content-Type: application/json' -H 'X-User-Id: <id del admin>' \
+  -d '{"email":"nuevo.admin@courtbook.local"}'
+```
+
+Todavía no se envían emails: el token sale en el log (`ADMIN invitation for ...`). Con él, la persona invitada crea su cuenta de `ADMIN`:
+
+```bash
+curl -i -X POST http://localhost:8080/api/v1/admin/invitations/accept \
+  -H 'Content-Type: application/json' \
+  -d '{"token":"<token del log>","firstName":"Ana","lastName":"García","password":"Otra-cl4ve"}'
+```
+
+La caducidad se cambia con `COURTBOOK_INVITATIONTTL` (por defecto `72h`).
 
 ## Ejecutar los tests
 

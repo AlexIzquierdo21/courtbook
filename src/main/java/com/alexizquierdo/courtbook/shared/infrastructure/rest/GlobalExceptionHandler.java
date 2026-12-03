@@ -67,7 +67,10 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         if (code.endsWith("_NOT_FOUND")) {
             return HttpStatus.NOT_FOUND;
         }
-        if (code.contains("_ALREADY_")) {
+        if (code.equals("ADMIN_REQUIRED")) {
+            return HttpStatus.FORBIDDEN;
+        }
+        if (code.contains("_ALREADY_") || code.equals("CONCURRENT_MODIFICATION")) {
             return HttpStatus.CONFLICT;
         }
         return HttpStatus.UNPROCESSABLE_CONTENT;

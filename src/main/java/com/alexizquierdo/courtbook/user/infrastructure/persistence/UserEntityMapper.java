@@ -5,18 +5,21 @@ import com.alexizquierdo.courtbook.user.domain.valueobject.Email;
 import com.alexizquierdo.courtbook.user.domain.valueobject.PasswordHash;
 import com.alexizquierdo.courtbook.user.domain.valueobject.UserId;
 
+import java.time.LocalDateTime;
+
 final class UserEntityMapper {
     private UserEntityMapper() {
     }
 
-    static UserEntity toEntity(User user) {
+    static UserEntity toEntity(User user, LocalDateTime createdAt) {
         return new UserEntity(
                 user.getId().value(),
                 user.getFirstName(),
                 user.getLastName(),
                 user.getEmail().value(),
                 user.getPasswordHash().value(),
-                user.getRole()
+                user.getRole(),
+                createdAt
         );
     }
     static User toDomain(UserEntity entity) {

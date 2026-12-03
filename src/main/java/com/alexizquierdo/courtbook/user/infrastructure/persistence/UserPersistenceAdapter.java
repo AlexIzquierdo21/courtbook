@@ -1,5 +1,6 @@
 package com.alexizquierdo.courtbook.user.infrastructure.persistence;
 
+import com.alexizquierdo.courtbook.shared.application.port.out.ClockPort;
 import com.alexizquierdo.courtbook.user.application.port.out.UserRepository;
 import com.alexizquierdo.courtbook.user.domain.exception.EmailAlreadyRegisteredException;
 import com.alexizquierdo.courtbook.user.domain.model.Role;
@@ -16,9 +17,11 @@ public class UserPersistenceAdapter implements UserRepository {
     private static final String EMAIL_UNIQUE_KEY = "uk_app_user_email";
 
     private final SpringDataUserRepository repository;
+    private final ClockPort clock;
 
-    public UserPersistenceAdapter(SpringDataUserRepository repository) {
+    public UserPersistenceAdapter(SpringDataUserRepository repository, ClockPort clock) {
         this.repository = repository;
+        this.clock = clock;
     }
 
     // shortcut: always inserts (the domain carries no version); when users can be edited, load the entity and update it.
@@ -27,7 +30,7 @@ public class UserPersistenceAdapter implements UserRepository {
     @Override
     public User save(User user) {
         try {
-            return UserEntityMapper.toDomain(repository.saveAndFlush(UserEntityMapper.toEntity(user)));
+            return UserEntityMapper.toDomain(repository.saveAndFlush(UserEntityMapper.toEntity(user, clock.now())));
         } catch (DataIntegrityViolationException e) {
             if (String.valueOf(e.getMostSpecificCause().getMessage()).contains(EMAIL_UNIQUE_KEY)) {
                 throw new EmailAlreadyRegisteredException();
