@@ -5,7 +5,7 @@ public record AcceptInvitationCommand(String token, String firstName, String las
     // Records print every field by default; keep the password out of logs.
     @Override
     public String toString() {
-        return "AcceptInvitationCommand[token=***]" + ", firstName=" + firstName + ", lastName=" + lastName
+        return "AcceptInvitationCommand[token=***" + ", firstName=" + firstName + ", lastName=" + lastName
                 + ", plainPassword=***]";
     }
 }
