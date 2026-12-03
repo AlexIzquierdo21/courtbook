@@ -2,7 +2,7 @@
 
 Sesiones de 1–2 h. Se avanza **por módulo y de punta a punta**: primero `user` entero (dominio → aplicación → persistencia → REST), después `club` y por último `reservation`. Dentro de cada módulo, de dentro hacia fuera. No pases a la siguiente sesión sin cumplir los criterios de la actual.
 
-**Estado (2026-12-03):** sesiones 0–6 hechas. Siguiente: sesión 7.
+**Estado (2026-12-03):** sesiones 0–7 hechas: módulo `user` cerrado. Siguiente: revisión del módulo `user` y después sesión 8.
 
 **Definición de hecho (todas las sesiones):** `./mvnw verify` en verde, sin código comentado ni `TODO` sin explicar, un commit por sesión con mensaje claro (`feat(user): add Email value object`). Me pasas el diff o el commit y lo reviso.
 
@@ -95,10 +95,16 @@ Decisiones tomadas:
 - `POST /admin/invitations` y `POST /admin/invitations/accept`.
 
 Criterios:
-- [ ] Test de integración: el admin de bootstrap invita, se lee el token del notificador espía, se acepta y el nuevo usuario es `ADMIN`.
-- [ ] En la tabla nunca aparece el token en claro.
-- [ ] Un `PLAYER` recibe 403 `ADMIN_REQUIRED`.
-- [ ] Dos aceptaciones simultáneas: un 201 y un 409.
+- [x] Test de integración: el admin de bootstrap invita, se lee el token del notificador espía, se acepta y el nuevo usuario es `ADMIN`.
+- [x] En la tabla nunca aparece el token en claro.
+- [x] Un `PLAYER` recibe 403 `ADMIN_REQUIRED`.
+- [x] Dos aceptaciones simultáneas: un 201 y un 409.
+
+Decisiones tomadas:
+- Al aceptar se guarda primero la invitación, con `saveAndFlush`: el `UPDATE ... WHERE version = ?` bloquea la fila y la segunda aceptación espera a la primera y falla con `CONCURRENT_MODIFICATION` (409), como dice el doc 03. Si se guardara antes el usuario, la perdedora chocaría con `uk_app_user_email` y daría `EMAIL_ALREADY_REGISTERED`.
+- El test de concurrencia es determinista: un `CyclicBarrier` en `findByTokenHash` (espía) obliga a que las dos peticiones lean la invitación `PENDING` antes de que ninguna escriba. Sin él, la segunda suele llegar tarde y recibe 422 `INVITATION_NOT_PENDING`.
+- Dos primeras invitaciones simultáneas al mismo email no tienen fila que revocar, así que `@Version` no las separa. Lo resuelve la columna generada `pending_email` con índice único (doc 03): la segunda recibe `CONCURRENT_MODIFICATION`. Sin ella quedaban dos `PENDING` y las siguientes invitaciones a ese email daban 500.
+- `POST /admin/invitations/accept` devuelve `Location: /api/v1/users/{id}`, igual que `POST /users`.
 
 **Aquí el módulo `user` está cerrado.** Pásamelo entero para revisión antes de seguir.
 

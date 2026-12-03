@@ -36,12 +36,15 @@ app_user 1 ──── * admin_invitation   (invited_by)
 | token_hash | CHAR(64) | NOT NULL, UNIQUE (`uk_admin_invitation_token`) |
 | invited_by | BINARY(16) | NOT NULL, FK → app_user(id) |
 | status | VARCHAR(20) | NOT NULL, CHECK in ('PENDING','ACCEPTED','REVOKED') |
+| pending_email | VARCHAR(255) | **columna generada**: `email` si `status = 'PENDING'`, si no `NULL`. UNIQUE (`uk_admin_invitation_pending_email`) |
 | created_at | DATETIME(6) | NOT NULL |
 | expires_at | DATETIME(6) | NOT NULL |
 | accepted_at | DATETIME(6) | NULL |
 | version | BIGINT | NOT NULL DEFAULT 0 |
 
 Índices: `idx_admin_invitation_email_status (email, status)`.
+
+Una sola invitación `PENDING` por email, también con dos invitaciones a la vez: ninguna de las dos encuentra una pendiente que revocar, así que `@Version` no las separa. Lo decide `uk_admin_invitation_pending_email`, con el mismo truco que `active_marker` en `reservation`; la segunda recibe `CONCURRENT_MODIFICATION`. La entidad no mapea la columna.
 
 Por qué el hash y no el token: si alguien lee la BD (un backup, un log de queries), con el hash no puede aceptar la invitación. SHA-256 basta aquí (no BCrypt) porque el token es aleatorio y largo; no hay diccionario contra el que atacar.
 

@@ -5,3 +5,7 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate
+
+courtbook:
+  # D15: an ADMIN invitation can be accepted until createdAt + this (R9).
+  invitation-ttl: 72h

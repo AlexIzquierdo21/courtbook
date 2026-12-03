@@ -53,8 +53,9 @@ public class AcceptAdminInvitationService implements AcceptAdminInvitationUseCas
         // The email comes from the invitation, never from the request.
         User admin = User.createAdmin(command.firstName(), command.lastName(),
                 invitation.getEmail(), passwordHasher.hash(password));
-        User saved = userRepository.save(admin);
+        // Invitation first: its version check settles a race between two acceptances (CONCURRENT_MODIFICATION,
+        // doc 03) before the loser's user insert can clash on the email.
         adminInvitationRepository.save(invitation);
-        return saved;
+        return userRepository.save(admin);
     }
 }
