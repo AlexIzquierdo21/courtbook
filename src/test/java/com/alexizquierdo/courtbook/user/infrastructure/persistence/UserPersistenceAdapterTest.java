@@ -20,11 +20,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @DataJpaTest
-@Import({TestcontainersConfiguration.class, UserPersistenceAdapter.class, UserPersistenceAdapterTest.FixedClock.class})
+@Import({TestcontainersConfiguration.class, UserPersistenceAdapter.class,
+        UserPersistenceAdapterTest.FixedClock.class})
 class UserPersistenceAdapterTest {
 
     private static final PasswordHash HASH = new PasswordHash("$2a$10$abcdefghijklmnopqrstuv");
-    private static final LocalDateTime NOW = LocalDateTime.of(2026, 11, 20, 18, 30, 15);
+    private static final LocalDateTime NOW = LocalDateTime.of(2026, 11, 20,
+            18, 30, 15);
 
     @TestConfiguration
     static class FixedClock {

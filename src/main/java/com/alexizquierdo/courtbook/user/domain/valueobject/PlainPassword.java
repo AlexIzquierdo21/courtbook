@@ -45,5 +45,4 @@ public record PlainPassword(String value) {
     public String toString() {
         return "PlainPassword[***]";
     }
-
 }
