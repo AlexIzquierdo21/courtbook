@@ -1,0 +1,46 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: courtbook-config
+data:
+  SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/courtbook
+  SPRING_DATASOURCE_USERNAME: courtbook
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: courtbook
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: courtbook
+  template:
+    metadata:
+      labels:
+        app: courtbook
+    spec:
+      containers:
+        - name: courtbook
+          image: courtbook:0.0.2
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: courtbook-config
+          env:
+            - name: SPRING_DATASOURCE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: mysql-secret
+                  key: MYSQL_PASSWORD
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: courtbook
+spec:
+  selector:
+    app: courtbook
+  ports:
+    - port: 8080
