@@ -115,7 +115,7 @@ Una reserva ajena se trata como inexistente (`ReservationNotFoundException`), pa
 | `GetClubQuery` / `ListClubsQuery` | `ClubId` / — | `Club` / `List<Club>` |
 | `CreateCourtUseCase` | `CreateCourtCommand(requesterId, clubId, name, sport, slotDuration, offPeak, peak)` | `Court` |
 | `DeactivateCourtUseCase` | `DeactivateCourtCommand(requesterId, courtId)` | `Court` |
-| `ListCourtsQuery` | `ClubId` | `List<Court>` |
+| `GetCourtQuery` / `ListCourtsQuery` | `CourtId` / `ClubId` | `Court` / `List<Court>` |
 | `GetAvailabilityQuery` | `CourtId`, `LocalDate` | `List<SlotAvailability(slot, free, price, peak)>` |
 | `CreateReservationUseCase` | `CreateReservationCommand(userId, courtId, start)` | `Reservation` |
 | `CancelReservationUseCase` | `CancelReservationCommand(userId, reservationId)` | `Reservation` |

@@ -113,4 +113,4 @@ Encargo: decide tú entre `TransactionTemplate` y `@Transactional` en el decorad
 
 ## Comprobación
 
-Opcional pero recomendado en la sesión 17: un test de arquitectura (ArchUnit) que falle si `domain` o `application` importan `org.springframework..` o `jakarta.persistence..`, si hay ciclos entre módulos, o si un módulo toca la `infrastructure` de otro, o si hay una clase en `port/in` que no sea interfaz o record.
+Opcional pero recomendado en la sesión 17: un test de arquitectura (ArchUnit) que falle si `domain` o `application` importan `org.springframework..` o `jakarta.persistence..`, si hay ciclos entre módulos, o si un módulo toca la `infrastructure` de otro, o si hay una clase en `port/in` que no sea interfaz, record o enum.

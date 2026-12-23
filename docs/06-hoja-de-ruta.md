@@ -2,7 +2,7 @@
 
 Sesiones de 1–2 h. Se avanza **por módulo y de punta a punta**: primero `user` entero (dominio → aplicación → persistencia → REST), después `club` y por último `reservation`. Dentro de cada módulo, de dentro hacia fuera. No pases a la siguiente sesión sin cumplir los criterios de la actual.
 
-**Estado (2026-12-23):** sesiones 0–11 hechas: módulos `user` y `club` cerrados, y el dominio de `reservation`. También están Docker, CI/CD, los manifiestos de Kubernetes y la protección de `main` (ver "Infraestructura"). Siguiente: sesión 12. La revisión del módulo `user` sigue pendiente.
+**Estado (2026-12-23):** sesiones 0–12 hechas: módulos `user` y `club` cerrados y, de `reservation`, dominio y casos de uso. También están Docker, CI/CD, los manifiestos de Kubernetes y la protección de `main` (ver "Infraestructura"). Siguiente: sesión 13. La revisión del módulo `user` sigue pendiente.
 
 **Definición de hecho (todas las sesiones):** `./mvnw verify` en verde, sin código comentado ni `TODO` sin explicar, uno o varios commits por sesión con mensaje claro (`feat(user): add Email value object`). Me pasas el diff o los commits y lo reviso.
 
@@ -164,8 +164,15 @@ Decisiones tomadas:
 - Añade antes `GetCourtQuery` en `club`: ese flujo lo usa y todavía no existe.
 
 Criterios:
-- [ ] R2, R3 y R4 (sin los de concurrencia) y R8 en verde, sin Spring.
-- [ ] De R6: cancelar una reserva ajena da `RESERVATION_NOT_FOUND`, y tras cancelar la franja vuelve a salir libre.
+- [x] R2, R3 y R4 (sin los de concurrencia) y R8 en verde, sin Spring.
+- [x] De R6: cancelar una reserva ajena da `RESERVATION_NOT_FOUND`, y tras cancelar la franja vuelve a salir libre.
+
+Decisiones tomadas:
+- Disponibilidad: una fecha pasada devuelve sus franjas con `available: false`, y solo una demasiado lejana da 422. Una pista desactivada sale sin franjas libres.
+- La antelación máxima se cuenta en días, no en horas: el día 14 se puede reservar entero.
+- Que una reserva ajena responda como inexistente está solo en `GetReservationService`; cancelar pasa por ahí.
+- Una notificación fallida se registra con `System.Logger`, que es Java puro y llega al log de Spring Boot.
+- `GetCourtQuery` ya tiene su `@Bean` en `ClubConfiguration`.
 
 ## Sesión 13 – `reservation`: persistencia y antisolapes
 - `V5__create_reservation.sql` con la columna generada y los índices, el adaptador, la traducción de la violación del índice, `@Version` y `BookingQuotaLock` con su tabla `booking_quota`.
@@ -176,6 +183,7 @@ Criterios:
 - [ ] `EXPLAIN` de la disponibilidad y de `countActiveByUser` usando índice (pega la salida en el commit).
 
 ## Sesión 14 – REST de `reservation` y errores completos
+- Añade antes lo que el doc 01 prevé y ninguna sesión nombraba: `ReservationConfiguration` con sus decoradores, `BookingRulesProperties` y `LoggingNotificationAdapter`.
 - Endpoints de disponibilidad y reservas. Completa `GlobalExceptionHandler` con todos los códigos.
 
 Criterios:

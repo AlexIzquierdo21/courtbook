@@ -4,6 +4,7 @@ import com.alexizquierdo.courtbook.club.application.port.in.CreateClubUseCase;
 import com.alexizquierdo.courtbook.club.application.port.in.CreateCourtUseCase;
 import com.alexizquierdo.courtbook.club.application.port.in.DeactivateCourtUseCase;
 import com.alexizquierdo.courtbook.club.application.port.in.GetClubQuery;
+import com.alexizquierdo.courtbook.club.application.port.in.GetCourtQuery;
 import com.alexizquierdo.courtbook.club.application.port.in.ListClubsQuery;
 import com.alexizquierdo.courtbook.club.application.port.in.ListCourtsQuery;
 import com.alexizquierdo.courtbook.club.application.port.out.ClubRepository;
@@ -12,6 +13,7 @@ import com.alexizquierdo.courtbook.club.application.usecase.CreateClubService;
 import com.alexizquierdo.courtbook.club.application.usecase.CreateCourtService;
 import com.alexizquierdo.courtbook.club.application.usecase.DeactivateCourtService;
 import com.alexizquierdo.courtbook.club.application.usecase.GetClubService;
+import com.alexizquierdo.courtbook.club.application.usecase.GetCourtService;
 import com.alexizquierdo.courtbook.club.application.usecase.ListClubsService;
 import com.alexizquierdo.courtbook.club.application.usecase.ListCourtsService;
 import com.alexizquierdo.courtbook.club.infrastructure.persistence.ClubPersistenceAdapter;
@@ -65,6 +67,11 @@ public class ClubConfiguration {
                                                   PlatformTransactionManager txManager) {
         return new TransactionalDeactivateCourtUseCase(
                 new DeactivateCourtService(getUserQuery, courtRepository), txManager);
+    }
+
+    @Bean
+    GetCourtQuery getCourtQuery(CourtRepository courtRepository, PlatformTransactionManager txManager) {
+        return new TransactionalGetCourtQuery(new GetCourtService(courtRepository), txManager);
     }
 
     @Bean

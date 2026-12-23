@@ -105,8 +105,8 @@ Errores: 403 `ADMIN_REQUIRED`, 404 `COURT_NOT_FOUND`.
   ]
 }
 ```
-- Las franjas ya pasadas de hoy aparecen con `available: false`.
-- `date` fuera de `[hoy, hoy + 14]` → 422 `BOOKING_TOO_FAR_IN_ADVANCE` o `SLOT_IN_PAST`. Decide y documenta; mi preferencia: devolver la lista con todo `available: false` para fechas pasadas y 422 solo para fechas demasiado lejanas.
+- Las franjas que ya han empezado, de hoy o de una fecha pasada, salen con `available: false`. También todas las de una pista desactivada.
+- `date` posterior a hoy + 14 días → 422 `BOOKING_TOO_FAR_IN_ADVANCE`.
 - Errores: 400 (falta `date`), 404 pista.
 
 ## Reservas
