@@ -105,9 +105,10 @@ Restricciones: `uk_court_club_name (club_id, name)`.
 | active_marker | TINYINT | **columna generada** (ver abajo) |
 
 Índices:
-- `uk_reservation_court_slot (court_id, start_at, active_marker)` — UNIQUE, el antisolapes.
-- `idx_reservation_user_status (user_id, status, start_at)` — mis reservas y conteo de activas.
-- `idx_reservation_court_start (court_id, start_at)` — disponibilidad del día (lo cubre en parte el UNIQUE; compruébalo con `EXPLAIN` y decide si sobra).
+- `uk_reservation_court_slot (court_id, start_at, active_marker)` — UNIQUE, el antisolapes. También sirve la disponibilidad del día.
+- `idx_reservation_user_status (user_id, status, start_at)` — mis reservas y conteo de activas, que no llega a leer la tabla.
+
+No hay un índice `(court_id, start_at)`: con 200.000 reservas, `EXPLAIN` elige el UNIQUE aunque ese otro exista.
 
 ## Cómo garantizar que no hay solapes en MySQL
 
@@ -127,9 +128,13 @@ En Hibernate, `active_marker` se mapea como de solo lectura (`insertable = false
 |---|---|
 | Dos usuarios reservan la misma franja a la vez | Índice único (arriba). No es bloqueo optimista; es una restricción. |
 | Dos cancelaciones / cancelación y modificación simultáneas de la misma reserva | `@Version` en `reservation`. El segundo `UPDATE` falla → `ConcurrentModificationException` → 409. |
-| El mismo usuario lanza 2 reservas en paralelo teniendo 2 activas con máximo 3 | Ambas cuentan 2 y crean la 3.ª y la 4.ª. Solución: `BookingQuotaLock.acquire(userId)` carga (o crea) la fila de `booking_quota` del usuario y le sube la `version` dentro de la transacción de reserva (`OPTIMISTIC_FORCE_INCREMENT`). La segunda transacción falla al hacer commit → 409; el cliente reintenta y ya recibe `MAX_ACTIVE_RESERVATIONS`. Si las dos crean la fila a la vez, choca la PK y también es un 409. |
+| El mismo usuario lanza 2 reservas en paralelo teniendo 2 activas con máximo 3 | Ambas cuentan 2 y crean la 3.ª y la 4.ª. Solución: `BookingQuotaLock.acquire(userId)` lee (o crea) la fila de `booking_quota` del usuario y le sube la `version` antes de contar, con `UPDATE ... WHERE version = <la leída>`. La segunda transacción espera a la primera, no actualiza ninguna fila y falla → 409; el cliente reintenta y ya recibe `MAX_ACTIVE_RESERVATIONS`. Si las dos crean la fila a la vez, choca la PK y también es un 409. |
 
-Entiende bien el tercer caso: es el que más se pregunta en entrevistas.
+Entiende bien el tercer caso: es el que más se pregunta en entrevistas. Hay dos variantes parecidas que no sirven (probadas con hilos en la sesión 13):
+- `OPTIMISTIC_FORCE_INCREMENT` sube la versión al hacer commit. Respeta el límite, pero quien pierde ya ha notificado una reserva que se va a deshacer (R8).
+- Leer la fila con `SELECT ... FOR UPDATE` no protege: trae la última versión, pero el conteo sigue viendo los datos de la primera lectura de la transacción (`REPEATABLE READ`), y pasan todas.
+
+MySQL también puede cortar una carrera con un interbloqueo, por ejemplo cuando varios reservan a la vez una franja recién cancelada. Es otra forma de perderla: 409 `CONCURRENT_MODIFICATION`.
 
 Por qué una tabla propia y no la `version` de `app_user`: `app_user` es del módulo `user`, y `reservation` no puede tocar el repositorio ni la tabla de otro módulo (doc 01). Además, mezclarías dos motivos de cambio en una misma versión: editar el perfil haría fallar una reserva.
 

@@ -2,7 +2,7 @@
 
 Sesiones de 1–2 h. Se avanza **por módulo y de punta a punta**: primero `user` entero (dominio → aplicación → persistencia → REST), después `club` y por último `reservation`. Dentro de cada módulo, de dentro hacia fuera. No pases a la siguiente sesión sin cumplir los criterios de la actual.
 
-**Estado (2026-12-23):** sesiones 0–12 hechas: módulos `user` y `club` cerrados y, de `reservation`, dominio y casos de uso. También están Docker, CI/CD, los manifiestos de Kubernetes y la protección de `main` (ver "Infraestructura"). Siguiente: sesión 13. La revisión del módulo `user` sigue pendiente.
+**Estado (2026-12-23):** sesiones 0–13 hechas: módulos `user` y `club` cerrados y, de `reservation`, todo menos el REST. También están Docker, CI/CD, los manifiestos de Kubernetes y la protección de `main` (ver "Infraestructura"). Siguiente: sesión 14. La revisión del módulo `user` sigue pendiente.
 
 **Definición de hecho (todas las sesiones):** `./mvnw verify` en verde, sin código comentado ni `TODO` sin explicar, uno o varios commits por sesión con mensaje claro (`feat(user): add Email value object`). Me pasas el diff o los commits y lo reviso.
 
@@ -178,9 +178,15 @@ Decisiones tomadas:
 - `V5__create_reservation.sql` con la columna generada y los índices, el adaptador, la traducción de la violación del índice, `@Version` y `BookingQuotaLock` con su tabla `booking_quota`.
 
 Criterios:
-- [ ] Dos `CONFIRMED` iguales dan la excepción de dominio. Cancelar y volver a reservar la misma franja funciona.
-- [ ] De R5: cambiar en la BD el precio de la pista no altera las reservas que ya existen.
-- [ ] `EXPLAIN` de la disponibilidad y de `countActiveByUser` usando índice (pega la salida en el commit).
+- [x] Dos `CONFIRMED` iguales dan la excepción de dominio. Cancelar y volver a reservar la misma franja funciona.
+- [x] De R5: cambiar en la BD el precio de la pista no altera las reservas que ya existen.
+- [x] `EXPLAIN` de la disponibilidad y de `countActiveByUser` usando índice (pega la salida en el commit).
+
+Decisiones tomadas:
+- `BookingQuotaLock` sube la versión en el momento, no al hacer commit como preveía el doc 03: quien pierde la carrera falla antes de notificar.
+- Un interbloqueo de MySQL es una carrera perdida: también da 409 `CONCURRENT_MODIFICATION`.
+- Sobra `idx_reservation_court_start`: la disponibilidad usa el índice único (doc 03).
+- `start_at` y `end_at` no pasan por `java.sql.Timestamp`: con la JVM en hora de Madrid, la franja de las 02:00 del cambio de hora de marzo se guardaba como la de las 03:00.
 
 ## Sesión 14 – REST de `reservation` y errores completos
 - Añade antes lo que el doc 01 prevé y ninguna sesión nombraba: `ReservationConfiguration` con sus decoradores, `BookingRulesProperties` y `LoggingNotificationAdapter`.
