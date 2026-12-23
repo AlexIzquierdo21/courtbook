@@ -6,7 +6,7 @@ API REST para reservar pistas de pádel y tenis en clubes, con arquitectura hexa
 
 ## Estado actual
 
-El proyecto avanza por módulos: primero `user`, después `club` y por último `reservation`. Hoy existen los módulos de usuarios y de clubes, completos.
+El proyecto avanza por módulos: primero `user`, después `club` y por último `reservation`. Hoy existen los tres.
 
 | Ya funciona | |
 |---|---|
@@ -15,14 +15,14 @@ El proyecto avanza por módulos: primero `user`, después `club` y por último `
 | Primer `ADMIN` | Se crea al arrancar a partir de variables de entorno |
 | Invitaciones de `ADMIN` | `POST /api/v1/admin/invitations` y `.../accept`. Token de un solo uso que caduca a las 72 h; en la BD solo está su hash |
 | Clubes y pistas | `GET` y `POST /api/v1/clubs`, `GET` y `POST /api/v1/clubs/{id}/courts` y `POST /api/v1/courts/{id}/deactivate`, con horario, horas punta y precios. Crear y desactivar, solo `ADMIN` |
+| Reservas | `GET /api/v1/courts/{id}/availability?date=`, `GET` y `POST /api/v1/reservations`, `GET /api/v1/reservations/{id}` y `POST .../cancel`. Hasta 3 activas y 14 días de antelación; cancelar con menos de 24 h cuesta el 50 % |
 | Errores | Formato `ProblemDetail` (RFC 9457) con un campo `code` |
 | Docker | `Dockerfile` multi-stage; MySQL local con `compose.yaml` |
 | CI | GitHub Actions ejecuta `./mvnw verify` en cada PR contra `develop` y `main` |
 
 | Lo siguiente | |
 |---|---|
-| Reservas | Disponibilidad por día, reservar, cancelar con penalización si faltan menos de 24 h, listar mis reservas |
-| Concurrencia | Nunca dos reservas confirmadas en la misma pista y franja, ni con peticiones simultáneas |
+| Tests de concurrencia | Comprobar con peticiones simultáneas que nunca hay dos reservas confirmadas en la misma pista y franja |
 | Fase 2 | Login con email y contraseña (Spring Security + JWT) |
 | Fase 3 | Login con Google |
 

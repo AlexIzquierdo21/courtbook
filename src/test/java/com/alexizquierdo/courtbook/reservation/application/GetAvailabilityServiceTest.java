@@ -85,16 +85,16 @@ class GetAvailabilityServiceTest {
                 new SlotAvailability(slot(TOMORROW, 12), false, PEAK, true));
     }
 
-    // R6: cancelling frees the slot
+    // R6: cancelling frees the slot. It is one of today, whose bookings count too, unlike those of past days.
     @Test
     void aBookedSlotIsFreeAgainOnceCancelled() {
-        Reservation reservation = reservation(court.getId(), slot(TOMORROW, 11));
-        assertThat(freeHours(TOMORROW)).containsExactly(9, 10, 12);
+        Reservation reservation = reservation(court.getId(), slot(TODAY, 12));
+        assertThat(freeHours(TODAY)).containsExactly(11);
 
         reservation.cancel(NOW, new CancellationPolicy(RULES));
         reservations.save(reservation);
 
-        assertThat(freeHours(TOMORROW)).containsExactly(9, 10, 11, 12);
+        assertThat(freeHours(TODAY)).containsExactly(11, 12);
     }
 
     @Test

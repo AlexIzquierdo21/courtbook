@@ -1,6 +1,6 @@
 # 04 – Contrato de la API
 
-Base: `/api/v1`. JSON. Fechas ISO-8601 sin zona (`2026-11-20T18:00:00`), siempre `Europe/Madrid`. Importes como string decimal (`"12.50"`) para no perder precisión. Todos los `id` son UUID (D13).
+Base: `/api/v1`. JSON. Fechas ISO-8601 sin zona (`2026-11-20T18:00:00`), siempre `Europe/Madrid`: con zona (`Z`, `+01:00`), 400. Importes como string decimal (`"12.50"`) para no perder precisión. La respuesta es siempre JSON, pida lo que pida `Accept`. Todos los `id` son UUID (D13).
 
 Cabecera de identidad (fase 1, hasta que haya login): `X-User-Id: <uuid>` en los endpoints de reservas y en los de admin. Si falta o no es un UUID válido → 400. Si el usuario no existe → 404. Si el endpoint es de admin y el usuario no lo es → 403 `ADMIN_REQUIRED`.
 
@@ -130,7 +130,7 @@ Errores:
 
 | HTTP | Código | Cuándo |
 |---|---|---|
-| 400 | `VALIDATION_ERROR` | cuerpo inválido |
+| 400 | `VALIDATION_ERROR` | falta un campo |
 | 404 | `USER_NOT_FOUND` / `COURT_NOT_FOUND` | |
 | 409 | `SLOT_ALREADY_BOOKED` | franja ocupada (incluida carrera) |
 | 409 | `CONCURRENT_MODIFICATION` | conflicto optimista; el cliente puede reintentar |
@@ -162,6 +162,7 @@ Por qué `POST .../cancel` y no `DELETE`: la reserva no desaparece, cambia de es
 | Tipo | HTTP |
 |---|---|
 | Bean Validation del DTO | 400 `VALIDATION_ERROR` |
+| Petición ilegible: JSON mal formado, un UUID, una fecha o un número mal escritos, o falta la cabecera o un parámetro | 400 `BAD_REQUEST`, sin `errors` |
 | Validación de value objects (`INVALID_EMAIL`, `INVALID_PASSWORD`, `INVALID_USER`, `INVALID_CLUB`, `INVALID_RESERVATION`, `INVALID_MONEY`) | 400 |
 | `*_NOT_FOUND` | 404 |
 | `ADMIN_REQUIRED` | 403 |

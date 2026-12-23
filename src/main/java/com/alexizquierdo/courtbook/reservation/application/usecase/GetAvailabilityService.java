@@ -50,9 +50,11 @@ public class GetAvailabilityService implements GetAvailabilityQuery {
             throw new BookingTooFarInAdvanceException(bookingRules.maxAdvanceDays());
         }
 
-        Set<TimeSlot> booked = reservationRepository.findConfirmedByCourtAndDay(courtId, date).stream()
-                .map(Reservation::getSlot)
-                .collect(Collectors.toSet());
+        // Nothing is free on a past day, so the database is not asked: MySQL would fail with a negative year
+        Set<TimeSlot> booked = date.isBefore(now.toLocalDate()) ? Set.of()
+                : reservationRepository.findConfirmedByCourtAndDay(courtId, date).stream()
+                        .map(Reservation::getSlot)
+                        .collect(Collectors.toSet());
         return new SlotCalendar(club.getOpeningHours(), court.getSlotDuration()).slotsOn(date).stream()
                 .map(slot -> new SlotAvailability(slot,
                         court.isActive() && slot.start().isAfter(now) && !booked.contains(slot),

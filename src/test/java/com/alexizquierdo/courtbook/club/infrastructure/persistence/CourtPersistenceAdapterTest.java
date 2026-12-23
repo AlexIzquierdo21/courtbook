@@ -99,6 +99,7 @@ class CourtPersistenceAdapterTest {
         adapter.save(court(south, "Pista 1"));
 
         assertThatThrownBy(() -> adapter.save(court(north, "Pista 1")))
-                .isInstanceOf(CourtNameAlreadyExistsException.class);
+                .isInstanceOf(CourtNameAlreadyExistsException.class)
+                .hasFieldOrPropertyWithValue("code", "COURT_NAME_ALREADY_EXISTS");
     }
 }

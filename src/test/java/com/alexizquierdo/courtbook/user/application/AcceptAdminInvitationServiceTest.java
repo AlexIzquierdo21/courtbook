@@ -123,7 +123,9 @@ class AcceptAdminInvitationServiceTest {
     void anInventedTokenIsNotFound() {
         invite();
 
-        assertThatThrownBy(() -> accept("invented-token")).isInstanceOf(InvitationNotFoundException.class);
+        assertThatThrownBy(() -> accept("invented-token"))
+                .isInstanceOf(InvitationNotFoundException.class)
+                .hasFieldOrPropertyWithValue("code", "INVITATION_NOT_FOUND");
         assertThat(users.count()).isEqualTo(1);
     }
 

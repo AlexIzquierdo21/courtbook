@@ -85,15 +85,16 @@ public class CreateReservationService implements CreateReservationUseCase {
         if (!court.isActive()) {
             throw new CourtInactiveException(court.getId());
         }
+        // Before working out when the slot ends: that would overflow in the year 999999999
+        if (bookingRules.isTooFarInAdvance(start.toLocalDate(), now.toLocalDate())) {
+            throw new BookingTooFarInAdvanceException(bookingRules.maxAdvanceDays());
+        }
         TimeSlot slot = new TimeSlot(start, start.plus(court.getSlotDuration()));
         if (!new SlotCalendar(club.getOpeningHours(), court.getSlotDuration()).isValidSlot(slot)) {
             throw new InvalidSlotException("Court " + court.getId() + " has no slot starting at " + start);
         }
         if (!start.isAfter(now)) {
             throw new SlotInPastException();
-        }
-        if (bookingRules.isTooFarInAdvance(start.toLocalDate(), now.toLocalDate())) {
-            throw new BookingTooFarInAdvanceException(bookingRules.maxAdvanceDays());
         }
         return slot;
     }

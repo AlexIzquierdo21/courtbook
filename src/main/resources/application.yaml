@@ -16,3 +16,9 @@ spring:
 courtbook:
   # D15: an ADMIN invitation can be accepted until createdAt + this (R9).
   invitation-ttl: 72h
+  # D4, D5 and D6: limits of a booking, and what a late cancellation costs.
+  booking-rules:
+    max-active-reservations: 3
+    max-advance-days: 14
+    free-cancellation-window: 24h
+    penalty-percentage: 50

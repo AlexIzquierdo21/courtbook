@@ -143,9 +143,9 @@ Devolver objetos de dominio a infraestructura está permitido; el controlador lo
 ## Flujo de `CreateReservationService` (orden esperado)
 
 1. Cargar usuario (`GetUserQuery`), pista y club (`GetCourtQuery`, `GetClubQuery`); 404 si no existen.
-2. Pista activa.
+2. `now = clock.now()`; pista activa; no más allá de `maxAdvanceDays`.
 3. Construir `TimeSlot` desde `start` + `slotDuration`; validar con `SlotCalendar`.
-4. `now = clock.now()`; no en pasado; no más allá de `maxAdvanceDays`.
+4. No en pasado.
 5. `bookingQuotaLock.acquire(userId)` y contar reservas activas del usuario < `maxActiveReservations`.
 6. Comprobar que la franja está libre (comprobación "amable"; la garantía real es el índice único).
 7. Calcular precio con `PricingPolicy`.

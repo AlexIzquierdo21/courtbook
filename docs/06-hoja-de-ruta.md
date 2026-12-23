@@ -2,7 +2,7 @@
 
 Sesiones de 1–2 h. Se avanza **por módulo y de punta a punta**: primero `user` entero (dominio → aplicación → persistencia → REST), después `club` y por último `reservation`. Dentro de cada módulo, de dentro hacia fuera. No pases a la siguiente sesión sin cumplir los criterios de la actual.
 
-**Estado (2026-12-23):** sesiones 0–13 hechas: módulos `user` y `club` cerrados y, de `reservation`, todo menos el REST. También están Docker, CI/CD, los manifiestos de Kubernetes y la protección de `main` (ver "Infraestructura"). Siguiente: sesión 14. La revisión del módulo `user` sigue pendiente.
+**Estado (2026-12-23):** sesiones 0–14 hechas: módulos `user`, `club` y `reservation` cerrados, a falta de los tests de concurrencia y E2E. También están Docker, CI/CD, los manifiestos de Kubernetes y la protección de `main` (ver "Infraestructura"). Siguiente: sesión 15. La revisión del módulo `user` sigue pendiente.
 
 **Definición de hecho (todas las sesiones):** `./mvnw verify` en verde, sin código comentado ni `TODO` sin explicar, uno o varios commits por sesión con mensaje claro (`feat(user): add Email value object`). Me pasas el diff o los commits y lo reviso.
 
@@ -193,8 +193,16 @@ Decisiones tomadas:
 - Endpoints de disponibilidad y reservas. Completa `GlobalExceptionHandler` con todos los códigos.
 
 Criterios:
-- [ ] El contrato del doc 04 se cumple campo a campo.
-- [ ] Cada código de error tiene un test que comprueba el status y el `code`.
+- [x] El contrato del doc 04 se cumple campo a campo.
+- [x] Cada código de error tiene un test que comprueba el status y el `code`.
+
+Decisiones tomadas:
+- La disponibilidad la sirve `reservation`, aunque la ruta empiece por `/courts`: es el único módulo que sabe qué está reservado.
+- Una fecha con zona da 400. JavaScript manda la hora en UTC (`toISOString()`) y Jackson le quitaba la `Z`: se reservaba esa misma hora, pero de Madrid.
+- Al reservar, primero se mira si la fecha está demasiado lejos y después si la franja existe. Al revés, calcular el final de una franja del año 999999999 daba un 500.
+- La API no mira `Accept`: siempre responde JSON. Spring lo comprobaba después del commit, así que un `Accept: application/xml` recibía un 406 con la reserva ya guardada. Vale para todos los módulos.
+- Si falta una clave de `courtbook.booking-rules`, la aplicación no arranca. Un `int` se leía como 0: cancelar tarde salía gratis sin que nadie lo notara.
+- La hora actual se recorta a microsegundos, como las columnas. En Linux trae nanosegundos: el `POST` respondía un `createdAt` y el `GET`, otro.
 
 ## Sesión 15 – Concurrencia
 - `@SpringBootTest` con Testcontainers, `ExecutorService` y `CountDownLatch`.

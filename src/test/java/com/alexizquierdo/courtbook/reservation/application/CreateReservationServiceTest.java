@@ -182,9 +182,12 @@ class CreateReservationServiceTest {
     @Test
     void aSlotCanBeBookedUpTo14DaysInAdvance() {
         assertThat(book(player, court, LocalDateTime.of(2026, 12, 1, 21, 30))).isNotNull();
-        assertThatThrownBy(() -> book(player, court, LocalDateTime.of(2026, 12, 2, 8, 0)))
-                .isInstanceOf(BookingTooFarInAdvanceException.class)
-                .hasFieldOrPropertyWithValue("code", "BOOKING_TOO_FAR_IN_ADVANCE");
+        // The last date that Java can hold too: a slot that starts there has no end
+        for (LocalDateTime tooFar : List.of(LocalDateTime.of(2026, 12, 2, 8, 0), LocalDateTime.MAX)) {
+            assertThatThrownBy(() -> book(player, court, tooFar))
+                    .isInstanceOf(BookingTooFarInAdvanceException.class)
+                    .hasFieldOrPropertyWithValue("code", "BOOKING_TOO_FAR_IN_ADVANCE");
+        }
     }
 
     @Test
