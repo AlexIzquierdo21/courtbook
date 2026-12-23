@@ -25,7 +25,7 @@ app_user 1 ──── * admin_invitation   (invited_by)
 | version | BIGINT | NOT NULL DEFAULT 0 |
 | created_at | DATETIME(6) | NOT NULL |
 
-**`UUID` no es un tipo de MySQL.** Has escrito `UUID` en esta tabla y la migración fallaría. Usa `BINARY(16)`: ocupa 16 bytes, frente a los 36 de `CHAR(36)`. En la entidad, mapea `java.util.UUID` y comprueba con `ddl-auto: validate` que Hibernate lo espera como `binary(16)`. Si no es así, fuérzalo con `@JdbcTypeCode(SqlTypes.BINARY)`. Para consultar a mano en MySQL: `BIN_TO_UUID(id)`.
+**`UUID` no es un tipo de MySQL.** Has escrito `UUID` en esta tabla y la migración fallaría. Usa `BINARY(16)`: ocupa 16 bytes, frente a los 36 de `CHAR(36)`. En la entidad, mapea `java.util.UUID` y comprueba con `ddl-auto: validate` que Hibernate lo espera como `binary(16)`. Si no es así, fuérzalo con `@JdbcTypeCode(SqlTypes.BINARY)`. Para consultar a mano en MySQL: `BIN_TO_UUID(id)`. Vale para todas las tablas: todos los ID son `BINARY(16)` (D13).
 
 ### `admin_invitation`
 
@@ -54,7 +54,7 @@ Un solo uso con dos usuarios aceptando el mismo token a la vez: lo cubre `@Versi
 
 | Columna | Tipo | Restricciones |
 |---|---|---|
-| id | BIGINT | PK |
+| id | BINARY(16) | PK |
 | name | VARCHAR(100) | NOT NULL, UNIQUE |
 | address | VARCHAR(255) | NOT NULL |
 | opens_at | TIME | NOT NULL |
@@ -64,8 +64,8 @@ Un solo uso con dos usuarios aceptando el mismo token a la vez: lo cubre `@Versi
 
 | Columna | Tipo | Restricciones |
 |---|---|---|
-| id | BIGINT | PK |
-| club_id | BIGINT | NOT NULL, FK → club(id) ON DELETE CASCADE |
+| id | BINARY(16) | PK |
+| club_id | BINARY(16) | NOT NULL, FK → club(id) ON DELETE CASCADE |
 | day_of_week | VARCHAR(10) | NOT NULL (`MONDAY`…`SUNDAY`) |
 | from_time | TIME | NOT NULL |
 | to_time | TIME | NOT NULL, CHECK `to_time > from_time` |
@@ -76,8 +76,8 @@ Una fila por día. El `Set<DayOfWeek>` del dominio se aplana en el mapper. Índi
 
 | Columna | Tipo | Restricciones |
 |---|---|---|
-| id | BIGINT | PK |
-| club_id | BIGINT | NOT NULL, FK → club(id) |
+| id | BINARY(16) | PK |
+| club_id | BINARY(16) | NOT NULL, FK → club(id) |
 | name | VARCHAR(50) | NOT NULL |
 | sport | VARCHAR(10) | NOT NULL, CHECK in ('PADEL','TENNIS') |
 | slot_minutes | INT | NOT NULL, CHECK > 0 |
@@ -91,8 +91,8 @@ Restricciones: `uk_court_club_name (club_id, name)`.
 
 | Columna | Tipo | Restricciones |
 |---|---|---|
-| id | BIGINT | PK |
-| court_id | BIGINT | NOT NULL, FK → court(id) |
+| id | BINARY(16) | PK |
+| court_id | BINARY(16) | NOT NULL, FK → court(id) |
 | user_id | BINARY(16) | NOT NULL, FK → app_user(id) |
 | start_at | DATETIME | NOT NULL |
 | end_at | DATETIME | NOT NULL, CHECK `end_at > start_at` |
