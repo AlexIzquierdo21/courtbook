@@ -1,6 +1,6 @@
 # 04 – Contrato de la API
 
-Base: `/api/v1`. JSON. Fechas ISO-8601 sin zona (`2026-11-20T18:00:00`), siempre `Europe/Madrid`. Importes como string decimal (`"12.50"`) para no perder precisión.
+Base: `/api/v1`. JSON. Fechas ISO-8601 sin zona (`2026-11-20T18:00:00`), siempre `Europe/Madrid`. Importes como string decimal (`"12.50"`) para no perder precisión. Todos los `id` son UUID (D13).
 
 Cabecera de identidad (fase 1, hasta que haya login): `X-User-Id: <uuid>` en los endpoints de reservas y en los de admin. Si falta o no es un UUID válido → 400. Si el usuario no existe → 404. Si el endpoint es de admin y el usuario no lo es → 403 `ADMIN_REQUIRED`.
 
@@ -77,8 +77,11 @@ Errores: 400 (incluido `closesAt <= opensAt`), 403 `ADMIN_REQUIRED`, 409 `CLUB_N
 ```
 Respuesta:
 ```json
-{ "id": 10, "clubId": 1, "name": "Pista 1", "sport": "PADEL", "slotMinutes": 90,
-  "offPeakPrice": "18.00", "peakPrice": "28.00", "active": true }
+{
+  "id": "6c1f9d3e-82b4-4a57-b3c6-0e9a4d7f5218", "clubId": "b7e4c2a1-5d38-4f6a-9e0b-1c7d2f8a3b64",
+  "name": "Pista 1", "sport": "PADEL", "slotMinutes": 90,
+  "offPeakPrice": "18.00", "peakPrice": "28.00", "active": true
+}
 ```
 Errores: 400, 403 `ADMIN_REQUIRED`, 404 `CLUB_NOT_FOUND`, 409 `COURT_NAME_ALREADY_EXISTS`.
 
@@ -91,7 +94,7 @@ Errores: 403 `ADMIN_REQUIRED`, 404 `COURT_NOT_FOUND`.
 ### `GET /courts/{courtId}/availability?date=2026-11-20` → 200
 ```json
 {
-  "courtId": 10,
+  "courtId": "6c1f9d3e-82b4-4a57-b3c6-0e9a4d7f5218",
   "date": "2026-11-20",
   "slots": [
     { "start": "2026-11-20T08:00:00", "end": "2026-11-20T09:30:00", "available": true,  "peak": false, "price": "18.00" },
@@ -108,12 +111,13 @@ Errores: 403 `ADMIN_REQUIRED`, 404 `COURT_NOT_FOUND`.
 ### `POST /reservations` → 201
 Cabecera `X-User-Id`.
 ```json
-{ "courtId": 10, "start": "2026-11-20T18:30:00" }
+{ "courtId": "6c1f9d3e-82b4-4a57-b3c6-0e9a4d7f5218", "start": "2026-11-20T18:30:00" }
 ```
 Respuesta y `Location: /api/v1/reservations/{id}`:
 ```json
 {
-  "id": 100, "courtId": 10, "userId": "3f2b8c1e-7a4d-4e9b-9c61-2d5e8f0a1b7c",
+  "id": "e2a85b70-3f19-4c8d-8a24-7b6c0d1e9f35", "courtId": "6c1f9d3e-82b4-4a57-b3c6-0e9a4d7f5218",
+  "userId": "3f2b8c1e-7a4d-4e9b-9c61-2d5e8f0a1b7c",
   "start": "2026-11-20T18:30:00", "end": "2026-11-20T20:00:00",
   "price": "28.00", "status": "CONFIRMED", "penalty": "0.00",
   "createdAt": "2026-11-18T09:12:03.123", "cancelledAt": null
@@ -168,7 +172,7 @@ Por qué `POST .../cancel` y no `DELETE`: la reserva no desaparece, cambia de es
   "type": "https://courtbook.dev/errors/slot-already-booked",
   "title": "Slot already booked",
   "status": 409,
-  "detail": "Court 10 is already booked at 2026-11-20T18:30",
+  "detail": "Court 6c1f9d3e-82b4-4a57-b3c6-0e9a4d7f5218 is already booked at 2026-11-20T18:30",
   "instance": "/api/v1/reservations",
   "code": "SLOT_ALREADY_BOOKED"
 }

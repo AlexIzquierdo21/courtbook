@@ -7,7 +7,7 @@ Todo en Java puro. Value objects como `record` con validación en el constructor
 | Record | Campos | Invariantes |
 |---|---|---|
 | `UserId` | `UUID value` | no nulo |
-| `ClubId`, `CourtId`, `ReservationId` | `Long value` | no nulo, > 0 |
+| `ClubId`, `CourtId`, `ReservationId` | `UUID value` | no nulo |
 | `Email` | `String value` | formato válido, se normaliza a minúsculas |
 | `PasswordHash` | `String value` | no vacío; `toString` enmascarado |
 | `PlainPassword` | `String value` | reglas de D14 (8 caracteres a 72 bytes, sin espacios, mayúscula, minúscula, dígito y especial); `toString` enmascarado. **Nunca** se persiste ni se loguea; solo viaja hasta `PasswordHasher` |
