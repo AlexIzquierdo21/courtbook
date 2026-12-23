@@ -26,7 +26,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     // Value-object validation. Other INVALID_* codes (INVALID_SLOT...) are business rules: 422.
     private static final Set<String> BAD_REQUEST_CODES = Set.of(
-            "INVALID_EMAIL", "INVALID_PASSWORD", "INVALID_USER", "INVALID_CLUB", "INVALID_MONEY");
+            "INVALID_EMAIL", "INVALID_PASSWORD", "INVALID_USER", "INVALID_CLUB", "INVALID_MONEY",
+            "INVALID_RESERVATION");
 
     record FieldViolation(String field, String message) {
     }

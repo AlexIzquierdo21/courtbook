@@ -2,7 +2,7 @@
 
 Sesiones de 1–2 h. Se avanza **por módulo y de punta a punta**: primero `user` entero (dominio → aplicación → persistencia → REST), después `club` y por último `reservation`. Dentro de cada módulo, de dentro hacia fuera. No pases a la siguiente sesión sin cumplir los criterios de la actual.
 
-**Estado (2026-12-23):** sesiones 0–10 hechas: módulos `user` y `club` cerrados. También están Docker, CI/CD, los manifiestos de Kubernetes y la protección de `main` (ver "Infraestructura"). Siguiente: sesión 11. La revisión del módulo `user` sigue pendiente.
+**Estado (2026-12-23):** sesiones 0–11 hechas: módulos `user` y `club` cerrados, y el dominio de `reservation`. También están Docker, CI/CD, los manifiestos de Kubernetes y la protección de `main` (ver "Infraestructura"). Siguiente: sesión 12. La revisión del módulo `user` sigue pendiente.
 
 **Definición de hecho (todas las sesiones):** `./mvnw verify` en verde, sin código comentado ni `TODO` sin explicar, uno o varios commits por sesión con mensaje claro (`feat(user): add Email value object`). Me pasas el diff o los commits y lo reviso.
 
@@ -150,8 +150,14 @@ Decisiones tomadas:
 - `Reservation`, `BookingRules`, `PricingPolicy` y `CancellationPolicy`. Añade a `TimeSlot` (en `club` desde la sesión 8) los métodos del doc 02 que necesites.
 
 Criterios:
-- [ ] Casos de R5 y R6 en verde con la hora fija.
-- [ ] `Reservation` sin setters públicos.
+- [x] Casos de R5 y R6 en verde con la hora fija, menos los tres que necesitan más capas (ver abajo).
+- [x] `Reservation` sin setters públicos.
+
+Decisiones tomadas:
+- `TimeSlot` se queda como estaba: nada usa los métodos que preveía el doc 02. La antelación la calcula `CancellationPolicy`.
+- Solo se puede cancelar una reserva activa: R4 y R6 piden lo mismo, `CONFIRMED` y sin empezar, así que `cancel` usa `isActive`.
+- `BookingRules` rechaza valores imposibles, como una penalización del 150 %. Así una mala configuración fallará al arrancar y no al cancelar.
+- Pasan a la sesión 12 dos casos de R6 (reserva ajena y franja libre tras cancelar) y a la 13 uno de R5 (precio congelado).
 
 ## Sesión 12 – `reservation`: casos de uso
 - `CreateReservation`, `CancelReservation`, `GetAvailability`, `ListUserReservations` y `GetReservation`, con fakes. Sigue el flujo del doc 02.
@@ -159,12 +165,14 @@ Criterios:
 
 Criterios:
 - [ ] R2, R3 y R4 (sin los de concurrencia) y R8 en verde, sin Spring.
+- [ ] De R6: cancelar una reserva ajena da `RESERVATION_NOT_FOUND`, y tras cancelar la franja vuelve a salir libre.
 
 ## Sesión 13 – `reservation`: persistencia y antisolapes
 - `V5__create_reservation.sql` con la columna generada y los índices, el adaptador, la traducción de la violación del índice, `@Version` y `BookingQuotaLock` con su tabla `booking_quota`.
 
 Criterios:
 - [ ] Dos `CONFIRMED` iguales dan la excepción de dominio. Cancelar y volver a reservar la misma franja funciona.
+- [ ] De R5: cambiar en la BD el precio de la pista no altera las reservas que ya existen.
 - [ ] `EXPLAIN` de la disponibilidad y de `countActiveByUser` usando índice (pega la salida en el commit).
 
 ## Sesión 14 – REST de `reservation` y errores completos

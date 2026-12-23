@@ -19,6 +19,7 @@ class GlobalExceptionHandlerTest {
             "INVALID_USER, 400",
             "INVALID_CLUB, 400",
             "INVALID_MONEY, 400",
+            "INVALID_RESERVATION, 400",
             "USER_NOT_FOUND, 404",
             "INVITATION_NOT_FOUND, 404",
             "CLUB_NOT_FOUND, 404",
@@ -32,6 +33,7 @@ class GlobalExceptionHandlerTest {
             "INVALID_SLOT, 422",
             "SLOT_IN_PAST, 422",
             "MAX_ACTIVE_RESERVATIONS, 422",
+            "CANCELLATION_NOT_ALLOWED, 422",
             "INVITATION_EXPIRED, 422",
             "INVITATION_NOT_PENDING, 422"
     })

@@ -14,7 +14,7 @@ Todo en Java puro. Value objects como `record` con validación en el constructor
 | `InvitationId` | `UUID value` | no nulo |
 | `InvitationTokenHash` | `String value` | 64 caracteres hex (SHA-256) |
 | `Money` | `BigDecimal amount`, `Currency currency` | amount ≥ 0, escala 2, solo EUR en fase 1. Métodos `percentage(int)`, `isZero()` |
-| `TimeSlot` | `LocalDateTime start`, `LocalDateTime end` | start < end. Métodos `overlaps(TimeSlot)`, `duration()`, `startsWithin(...)` |
+| `TimeSlot` | `LocalDateTime start`, `LocalDateTime end` | start < end. Sin `overlaps`: con franjas alineadas (D2), dos de la misma pista se solapan solo si empiezan a la vez |
 | `OpeningHours` | `LocalTime opens`, `LocalTime closes` | opens < closes |
 | `PeakWindow` | `Set<DayOfWeek> days`, `LocalTime from`, `LocalTime to` | from < to, days no vacío. Método `contains(LocalDateTime)` |
 | `CourtPricing` | `Money offPeak`, `Money peak` | ambos misma moneda |
@@ -85,6 +85,7 @@ Las excepciones de validación del módulo `user` heredan de `UserDomainExceptio
 | `InvitationNotPendingException` | `INVITATION_NOT_PENDING` |
 | `InvalidEmailException` (hereda de `UserDomainException`) | `INVALID_EMAIL` |
 | `ClubDomainException` (invariantes de `Club`, `Court` y sus value objects) | `INVALID_CLUB` |
+| `ReservationDomainException` (invariantes de `Reservation`, `ReservationId` y `BookingRules`) | `INVALID_RESERVATION` |
 | `InvalidMoneyException` (en `shared.domain`) | `INVALID_MONEY` |
 | `InvalidSlotException` | `INVALID_SLOT` |
 | `SlotInPastException` | `SLOT_IN_PAST` |
