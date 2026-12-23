@@ -62,7 +62,7 @@ El token en claro **no** está en el agregado: lo genera el caso de uso, se lo p
 |---|---|
 | `SlotCalendar` | Dado `OpeningHours`, `slotDuration` y una fecha, genera la lista de `TimeSlot` válidos. `isValidSlot(TimeSlot)` comprueba alineación y horario. |
 | `PricingPolicy` | `priceFor(Court, Club, TimeSlot)` → punta si la franja empieza en una `PeakWindow`. |
-| `CancellationPolicy` | `penaltyFor(Reservation, now)` → 0 o `percentage` del precio según `BookingRules`. |
+| `CancellationPolicy` | `penaltyFor(Reservation, now)` → 0 o `percentage` del precio según `BookingRules`. Cuenta horas reales (R6). |
 | `BookingRules` (record) | `int maxActiveReservations`, `int maxAdvanceDays`, `Duration freeCancellationWindow`, `int penaltyPercentage`. Lo construye la configuración a partir de `application.yaml`; el dominio no sabe de dónde viene. |
 
 Las franjas **no se persisten**: se calculan al vuelo. "Franja horaria" es un value object, no una tabla.

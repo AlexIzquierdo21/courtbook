@@ -59,7 +59,7 @@ La franja es punta si su **inicio** está dentro de alguna `PeakWindow` del club
 
 ## R6 – Cancelación y penalización
 
-- Antelación = `start - now`.
+- Antelación = `start - now`, en horas reales. El domingo que cambia la hora dura 23 h (marzo) o 25 h (octubre): ese fin de semana, 24 h antes no es la misma hora del día anterior.
 - Antelación ≥ 24 h → `penalty = 0`.
 - 0 < antelación < 24 h → `penalty = 50 % de price`, redondeo `HALF_UP` a 2 decimales.
 - Antelación ≤ 0 (ya empezó o pasó) → `CANCELLATION_NOT_ALLOWED`.
@@ -67,6 +67,8 @@ La franja es punta si su **inicio** está dentro de alguna `PeakWindow` del club
 - ☐ Exactamente 24 h antes → sin penalización.
 - ☐ 23 h 59 min antes → penalización.
 - ☐ 1 min antes → penalización.
+- ☐ Cambio de hora de marzo, pista el domingo a las 10:00: el límite gratis es el sábado a las 09:00.
+- ☐ Cambio de hora de octubre, pista el domingo a las 10:00: el límite gratis es el sábado a las 11:00.
 - ☐ En el minuto de inicio → `CANCELLATION_NOT_ALLOWED`.
 - ☐ Precio 27.75 → penalización 13.88 (redondeo).
 - ☐ Cancelar una reserva ya cancelada → `CANCELLATION_NOT_ALLOWED`.

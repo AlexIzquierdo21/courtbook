@@ -9,7 +9,7 @@ Organización **por módulo de negocio** (package-by-feature) y, dentro de cada 
 | `user` | User, UserId, Email, Role, PasswordHash, PlainPassword, AdminInvitation; puertos PasswordHasher, InvitationTokenGenerator e InvitationNotifier; el bootstrap del primer ADMIN | Se llama `user`, no `auth`: autenticación es otra cosa y llega en la fase 2 (irá en su propio módulo `auth` o en `user/infrastructure/security`). |
 | `club` | Club **y Court**, OpeningHours, PeakWindow, CourtPricing, TimeSlot, SlotCalendar | Una pista no existe sin su club y el precio depende de las ventanas punta del club. Separarlos obligaría a llamadas entre módulos para cada cálculo. Si algún día la pista crece (mantenimiento, iluminación...), se extrae. |
 | `reservation` | Reservation, ReservationStatus, BookingRules, PricingPolicy, CancellationPolicy, NotificationPort | El núcleo. Es el único módulo que depende de otros. |
-| `shared` | Money, ClockPort, DomainException base, el `@RestControllerAdvice` | Solo lo que de verdad usan varios. Si dudas, no va aquí: un `shared` gordo es un módulo basura. Los ids **no** van aquí; cada uno en su módulo. |
+| `shared` | Money, AppZone, ClockPort, DomainException base, el `@RestControllerAdvice` | Solo lo que de verdad usan varios. Si dudas, no va aquí: un `shared` gordo es un módulo basura. Los ids **no** van aquí; cada uno en su módulo. |
 
 ## Árbol objetivo
 
@@ -18,10 +18,10 @@ src/main/java/com/alexizquierdo/courtbook/
 ├── CourtbookApplication.java
 │
 ├── shared/
-│   ├── domain/                      # Money, DomainException, ConcurrentModificationException
+│   ├── domain/                      # Money, AppZone (Europe/Madrid, D11), DomainException, ConcurrentModificationException
 │   ├── application/port/out/        # ClockPort
 │   └── infrastructure/
-│       ├── clock/                   # SystemClockAdapter (Europe/Madrid, D11)
+│       ├── clock/                   # SystemClockAdapter
 │       ├── config/                  # SharedConfiguration (@Bean ClockPort)
 │       └── rest/                    # GlobalExceptionHandler (@RestControllerAdvice)
 │

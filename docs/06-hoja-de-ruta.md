@@ -154,7 +154,7 @@ Criterios:
 - [x] `Reservation` sin setters públicos.
 
 Decisiones tomadas:
-- `TimeSlot` se queda como estaba: nada usa los métodos que preveía el doc 02. La antelación la calcula `CancellationPolicy`.
+- `TimeSlot` se queda como estaba: nada usa los métodos que preveía el doc 02. La antelación la calcula `CancellationPolicy`, en horas reales: sin convertir a `Europe/Madrid`, fallaba por una hora cuando cambia la hora.
 - Solo se puede cancelar una reserva activa: R4 y R6 piden lo mismo, `CONFIRMED` y sin empezar, así que `cancel` usa `isActive`.
 - `BookingRules` rechaza valores imposibles, como una penalización del 150 %. Así una mala configuración fallará al arrancar y no al cancelar.
 - Pasan a la sesión 12 dos casos de R6 (reserva ajena y franja libre tras cancelar) y a la 13 uno de R5 (precio congelado).
