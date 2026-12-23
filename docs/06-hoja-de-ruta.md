@@ -2,7 +2,7 @@
 
 Sesiones de 1–2 h. Se avanza **por módulo y de punta a punta**: primero `user` entero (dominio → aplicación → persistencia → REST), después `club` y por último `reservation`. Dentro de cada módulo, de dentro hacia fuera. No pases a la siguiente sesión sin cumplir los criterios de la actual.
 
-**Estado (2026-12-23):** sesiones 0–8 hechas: módulo `user` cerrado y dominio de `club`. También están Docker, CI/CD, los manifiestos de Kubernetes y la protección de `main` (ver "Infraestructura"). Siguiente: sesión 9. La revisión del módulo `user` sigue pendiente.
+**Estado (2026-12-23):** sesiones 0–9 hechas: módulo `user` cerrado y, de `club`, dominio, aplicación y persistencia. También están Docker, CI/CD, los manifiestos de Kubernetes y la protección de `main` (ver "Infraestructura"). Siguiente: sesión 10. La revisión del módulo `user` sigue pendiente.
 
 **Definición de hecho (todas las sesiones):** `./mvnw verify` en verde, sin código comentado ni `TODO` sin explicar, uno o varios commits por sesión con mensaje claro (`feat(user): add Email value object`). Me pasas el diff o los commits y lo reviso.
 
@@ -124,10 +124,17 @@ Decisiones tomadas:
 - `V3__create_club_and_peak_window.sql` y `V4__create_court.sql`, entidades y adaptadores.
 
 Criterios:
-- [ ] Tests de aplicación con fakes, incluido `ADMIN_REQUIRED`.
-- [ ] `@DataJpaTest` de club con sus ventanas punta y de pista.
+- [x] Tests de aplicación con fakes, incluido `ADMIN_REQUIRED`.
+- [x] `@DataJpaTest` de club con sus ventanas punta y de pista.
+
+Decisiones tomadas:
+- El nombre repetido de un club o de una pista lo detecta solo el índice único, y el adaptador lo traduce a `CLUB_NAME_ALREADY_EXISTS` o `COURT_NAME_ALREADY_EXISTS`. Así cubre también dos altas simultáneas. MySQL no distingue mayúsculas ni tildes: "Pádel" y "padel" son el mismo nombre.
+- Al leer un club, las filas de `peak_window` con el mismo horario vuelven a juntarse en una sola `PeakWindow`, de lunes a domingo.
+- Los clubes y las pistas se listan por nombre: con UUID aleatorios, el orden de la tabla es arbitrario.
+- Listar las pistas de un club que no existe devuelve una lista vacía: el doc 04 solo prevé un 200.
 
 ## Sesión 10 – REST de `club`
+- `ClubConfiguration` con los `@Bean` y los decoradores transaccionales, como en la sesión 4.
 - Endpoints de clubes y pistas.
 
 Criterios:
@@ -142,6 +149,7 @@ Criterios:
 
 ## Sesión 12 – `reservation`: casos de uso
 - `CreateReservation`, `CancelReservation`, `GetAvailability`, `ListUserReservations` y `GetReservation`, con fakes. Sigue el flujo del doc 02.
+- Añade antes `GetCourtQuery` en `club`: ese flujo lo usa y todavía no existe.
 
 Criterios:
 - [ ] R2, R3 y R4 (sin los de concurrencia) y R8 en verde, sin Spring.
