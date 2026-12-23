@@ -159,7 +159,7 @@ Por qué `POST .../cancel` y no `DELETE`: la reserva no desaparece, cambia de es
 | Tipo | HTTP |
 |---|---|
 | Bean Validation del DTO | 400 `VALIDATION_ERROR` |
-| Validación de value objects (`INVALID_EMAIL`, `INVALID_PASSWORD`, `INVALID_USER`) | 400 |
+| Validación de value objects (`INVALID_EMAIL`, `INVALID_PASSWORD`, `INVALID_USER`, `INVALID_CLUB`, `INVALID_MONEY`) | 400 |
 | `*_NOT_FOUND` | 404 |
 | `ADMIN_REQUIRED` | 403 |
 | `*_ALREADY_*`, `SLOT_ALREADY_BOOKED`, `CONCURRENT_MODIFICATION` | 409 |

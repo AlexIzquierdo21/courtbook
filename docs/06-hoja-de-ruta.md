@@ -2,9 +2,9 @@
 
 Sesiones de 1–2 h. Se avanza **por módulo y de punta a punta**: primero `user` entero (dominio → aplicación → persistencia → REST), después `club` y por último `reservation`. Dentro de cada módulo, de dentro hacia fuera. No pases a la siguiente sesión sin cumplir los criterios de la actual.
 
-**Estado (2026-12-03):** sesiones 0–7 hechas: módulo `user` cerrado. Siguiente: revisión del módulo `user` y después sesión 8.
+**Estado (2026-12-23):** sesiones 0–8 hechas: módulo `user` cerrado y dominio de `club`. También están Docker, CI/CD, los manifiestos de Kubernetes y la protección de `main` (ver "Infraestructura"). Siguiente: sesión 9. La revisión del módulo `user` sigue pendiente.
 
-**Definición de hecho (todas las sesiones):** `./mvnw verify` en verde, sin código comentado ni `TODO` sin explicar, un commit por sesión con mensaje claro (`feat(user): add Email value object`). Me pasas el diff o el commit y lo reviso.
+**Definición de hecho (todas las sesiones):** `./mvnw verify` en verde, sin código comentado ni `TODO` sin explicar, uno o varios commits por sesión con mensaje claro (`feat(user): add Email value object`). Me pasas el diff o los commits y lo reviso.
 
 ---
 
@@ -18,7 +18,7 @@ Objetivo: el proyecto arranca y los tests de Testcontainers pasan.
 Criterios:
 - [x] `./mvnw spring-boot:run` arranca y levanta MySQL solo.
 - [x] `./mvnw verify` pasa con el test de contexto usando Testcontainers.
-- [x] README con la sección "Cómo arrancar" verificada por ti.
+- [x] README con la sección "Cómo arrancar" (hoy "Pruébalo en 2 minutos") verificada por ti.
 
 ## Sesión 1 – Dominio de `user`
 Hecho: User, Email, UserId (UUID), PasswordHash, Role y sus tests. Pendientes que quedaron resueltos:
@@ -26,7 +26,7 @@ Hecho: User, Email, UserId (UUID), PasswordHash, Role y sus tests. Pendientes qu
 - Que `InvalidEmailException` herede de `UserDomainException`, o justifica por qué no.
 - Validar el null de `UserId` en el constructor compacto, no en `of`. `UserId.of("x")` no puede lanzar `IllegalArgumentException`: tiene que ser una excepción de dominio.
 - `User.createAdmin(...)` e `isAdmin()`.
-- Arregla `passwordHashIsNotPrinted`: compara con `HASH.value()`.
+- Arregla `passwordHashIsNotPrinted` (hoy `toStringNeverExposesTheHash`, en `PasswordHashTest`): compara con el valor real del hash.
 
 Criterios:
 - [x] Casos de R7 que son de dominio (contraseña, toString) en verde.
@@ -109,10 +109,15 @@ Decisiones tomadas:
 **Aquí el módulo `user` está cerrado.** Pásamelo entero para revisión antes de seguir.
 
 ## Sesión 8 – Dominio de `club`
-- `Money` en `shared`, `OpeningHours`, `PeakWindow`, `CourtPricing`, `Club`, `Court` y `SlotCalendar`.
+- `Money` en `shared`, `OpeningHours`, `PeakWindow`, `CourtPricing`, `TimeSlot`, `Club`, `Court` y `SlotCalendar`.
 
 Criterios:
-- [ ] Casos de R1 y `Club.isPeak` con los casos de R5 en verde.
+- [x] Casos de R1 y `Club.isPeak` con los casos de R5 en verde.
+
+Decisiones tomadas:
+- `TimeSlot` vive en `club`, no en `reservation`: lo genera `SlotCalendar`, y `club` no puede depender de `reservation` (doc 01). `reservation` sí puede usarlo desde `club`.
+- `SlotCalendar.isValidSlot` devuelve un `boolean`, como dice el doc 02. El error `INVALID_SLOT` de R1 lo lanzará el caso de uso de la sesión 12.
+- `Money` rechaza más de 2 decimales en vez de redondear: solo `percentage` redondea (`HALF_UP`).
 
 ## Sesión 9 – `club`: aplicación y persistencia
 - Casos de uso de club y pista (los de admin reciben `requesterId` y usan `GetUserQuery`).
@@ -129,7 +134,7 @@ Criterios:
 - [ ] `@WebMvcTest` por endpoint: 201, 400, 403 y 404.
 
 ## Sesión 11 – Dominio de `reservation`
-- `TimeSlot`, `Reservation`, `BookingRules`, `PricingPolicy` y `CancellationPolicy`.
+- `Reservation`, `BookingRules`, `PricingPolicy` y `CancellationPolicy`. Añade a `TimeSlot` (en `club` desde la sesión 8) los métodos del doc 02 que necesites.
 
 Criterios:
 - [ ] Casos de R5 y R6 en verde con la hora fija.
@@ -165,10 +170,16 @@ Criterios:
 
 ## Sesión 16 – E2E y pulido
 - Un flujo completo: bootstrap del admin, invitación, el admin crea club y pista, un jugador se registra, consulta la disponibilidad, reserva y cancela con y sin penalización.
-- README con ejemplos de `curl`.
+- Completa los ejemplos de `curl` del README: ya están los de usuarios e invitaciones; faltan los de clubes, pistas, disponibilidad y reservas.
 
 ## Sesión 17 (opcional) – Test de arquitectura
 - ArchUnit: sin Spring ni JPA en `domain`/`application`, sin ciclos entre módulos, y nadie toca la `infrastructure` de otro módulo.
+
+## Infraestructura (fuera de las sesiones)
+- [x] Imagen Docker (2026-11-30): `Dockerfile` multi-stage.
+- [x] CI/CD (2026-11-30): los PR y los push a `develop` y `main` pasan `./mvnw verify`. Cada push a `main` publica además la imagen en GHCR; no se despliega en ningún servidor.
+- [x] Manifiestos de Kubernetes para kind (2026-12-18), en `k8s/`. El Secret `mysql-secret` no está en el repo: hay que crearlo aparte. MySQL no tiene volumen: si se recrea el pod, se pierden los datos.
+- [x] `main` protegida (2026-12-23): solo acepta PR desde `develop` con `build` en verde.
 
 ---
 

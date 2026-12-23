@@ -84,6 +84,8 @@ Las excepciones de validación del módulo `user` heredan de `UserDomainExceptio
 | `InvitationExpiredException` | `INVITATION_EXPIRED` |
 | `InvitationNotPendingException` | `INVITATION_NOT_PENDING` |
 | `InvalidEmailException` (hereda de `UserDomainException`) | `INVALID_EMAIL` |
+| `ClubDomainException` (invariantes de `Club`, `Court` y sus value objects) | `INVALID_CLUB` |
+| `InvalidMoneyException` (en `shared.domain`) | `INVALID_MONEY` |
 | `InvalidSlotException` | `INVALID_SLOT` |
 | `SlotInPastException` | `SLOT_IN_PAST` |
 | `BookingTooFarInAdvanceException` | `BOOKING_TOO_FAR_IN_ADVANCE` |

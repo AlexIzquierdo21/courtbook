@@ -17,6 +17,8 @@ class GlobalExceptionHandlerTest {
             "INVALID_EMAIL, 400",
             "INVALID_PASSWORD, 400",
             "INVALID_USER, 400",
+            "INVALID_CLUB, 400",
+            "INVALID_MONEY, 400",
             "USER_NOT_FOUND, 404",
             "INVITATION_NOT_FOUND, 404",
             "ADMIN_REQUIRED, 403",

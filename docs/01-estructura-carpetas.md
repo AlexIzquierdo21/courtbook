@@ -7,8 +7,8 @@ Organización **por módulo de negocio** (package-by-feature) y, dentro de cada 
 | Módulo | Contiene | Por qué |
 |---|---|---|
 | `user` | User, UserId, Email, Role, PasswordHash, PlainPassword, AdminInvitation; puertos PasswordHasher, InvitationTokenGenerator e InvitationNotifier; el bootstrap del primer ADMIN | Se llama `user`, no `auth`: autenticación es otra cosa y llega en la fase 2 (irá en su propio módulo `auth` o en `user/infrastructure/security`). |
-| `club` | Club **y Court**, OpeningHours, PeakWindow, CourtPricing, SlotCalendar | Una pista no existe sin su club y el precio depende de las ventanas punta del club. Separarlos obligaría a llamadas entre módulos para cada cálculo. Si algún día la pista crece (mantenimiento, iluminación...), se extrae. |
-| `reservation` | Reservation, TimeSlot, ReservationStatus, BookingRules, PricingPolicy, CancellationPolicy, NotificationPort | El núcleo. Es el único módulo que depende de otros. |
+| `club` | Club **y Court**, OpeningHours, PeakWindow, CourtPricing, TimeSlot, SlotCalendar | Una pista no existe sin su club y el precio depende de las ventanas punta del club. Separarlos obligaría a llamadas entre módulos para cada cálculo. Si algún día la pista crece (mantenimiento, iluminación...), se extrae. |
+| `reservation` | Reservation, ReservationStatus, BookingRules, PricingPolicy, CancellationPolicy, NotificationPort | El núcleo. Es el único módulo que depende de otros. |
 | `shared` | Money, ClockPort, DomainException base, el `@RestControllerAdvice` | Solo lo que de verdad usan varios. Si dudas, no va aquí: un `shared` gordo es un módulo basura. Los ids **no** van aquí; cada uno en su módulo. |
 
 ## Árbol objetivo
@@ -40,12 +40,12 @@ src/main/java/com/alexizquierdo/courtbook/
 │       └── config/                  # UserConfiguration (@Bean)
 │
 ├── club/
-│   ├── domain/                      # Club, Court, OpeningHours, PeakWindow, CourtPricing, SlotCalendar
+│   ├── domain/                      # Club, Court, OpeningHours, PeakWindow, CourtPricing, TimeSlot, SlotCalendar
 │   ├── application/                 # misma forma que user: port/in, port/out, usecase
 │   └── infrastructure/ ...
 │
 └── reservation/
-    ├── domain/                      # Reservation, TimeSlot, políticas, BookingRules
+    ├── domain/                      # Reservation, políticas, BookingRules
     ├── application/
     │   ├── port/in/                 # INTERFACES: CreateReservationUseCase, CancelReservationUseCase, GetAvailabilityQuery...
     │   ├── port/out/                # INTERFACES: ReservationRepository, BookingQuotaLock, NotificationPort
