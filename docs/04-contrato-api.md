@@ -65,9 +65,11 @@ Respuesta: el usuario creado, con `role: ADMIN`. El email sale de la invitación
   ]
 }
 ```
+Validación: `name` hasta 100 caracteres, `address` hasta 255 y horas en formato `HH:mm`. `peakWindows` es obligatorio, pero puede ir vacío: sin ventanas, siempre es valle.
+Respuesta y `Location: /api/v1/clubs/{id}`: los mismos campos más `id`.
 Errores: 400 (incluido `closesAt <= opensAt`), 403 `ADMIN_REQUIRED`, 409 `CLUB_NAME_ALREADY_EXISTS`.
 
-### `GET /clubs` → 200 (lista) · `GET /clubs/{id}` → 200 | 404
+### `GET /clubs` → 200 (lista, por nombre) · `GET /clubs/{id}` → 200 | 404
 
 ## Pistas
 
@@ -83,9 +85,10 @@ Respuesta:
   "offPeakPrice": "18.00", "peakPrice": "28.00", "active": true
 }
 ```
+Validación: `name` hasta 50 caracteres, `slotMinutes` mayor que 0 y precios de `0` a `999999.99`, con 2 decimales como mucho.
 Errores: 400, 403 `ADMIN_REQUIRED`, 404 `CLUB_NOT_FOUND`, 409 `COURT_NAME_ALREADY_EXISTS`.
 
-### `GET /clubs/{clubId}/courts` → 200
+### `GET /clubs/{clubId}/courts` → 200 (lista, por nombre; vacía si el club no existe)
 ### `POST /courts/{courtId}/deactivate` → 200 (idempotente)
 Errores: 403 `ADMIN_REQUIRED`, 404 `COURT_NOT_FOUND`.
 

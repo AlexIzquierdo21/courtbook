@@ -2,7 +2,7 @@
 
 Sesiones de 1–2 h. Se avanza **por módulo y de punta a punta**: primero `user` entero (dominio → aplicación → persistencia → REST), después `club` y por último `reservation`. Dentro de cada módulo, de dentro hacia fuera. No pases a la siguiente sesión sin cumplir los criterios de la actual.
 
-**Estado (2026-12-23):** sesiones 0–9 hechas: módulo `user` cerrado y, de `club`, dominio, aplicación y persistencia. También están Docker, CI/CD, los manifiestos de Kubernetes y la protección de `main` (ver "Infraestructura"). Siguiente: sesión 10. La revisión del módulo `user` sigue pendiente.
+**Estado (2026-12-23):** sesiones 0–10 hechas: módulos `user` y `club` cerrados. También están Docker, CI/CD, los manifiestos de Kubernetes y la protección de `main` (ver "Infraestructura"). Siguiente: sesión 11. La revisión del módulo `user` sigue pendiente.
 
 **Definición de hecho (todas las sesiones):** `./mvnw verify` en verde, sin código comentado ni `TODO` sin explicar, uno o varios commits por sesión con mensaje claro (`feat(user): add Email value object`). Me pasas el diff o los commits y lo reviso.
 
@@ -138,7 +138,13 @@ Decisiones tomadas:
 - Endpoints de clubes y pistas.
 
 Criterios:
-- [ ] `@WebMvcTest` por endpoint: 201, 400, 403 y 404.
+- [x] `@WebMvcTest` por endpoint: 201, 400, 403 y 404.
+
+Decisiones tomadas:
+- `peakWindows` es obligatorio al crear un club, aunque puede ir vacío. D7 da unas ventanas por defecto, pero aplicarlas sin que nadie las pida subiría precios por sorpresa.
+- Las horas van como `HH:mm` en la petición y en la respuesta. Con segundos, 400.
+- Los días y el deporte van por su nombre. Un número da 400: Jackson lo aceptaba contando desde 0, así que `1` era martes. Un entero con decimales (`90.5`) también da 400, en lugar de recortarse.
+- `POST /clubs/{clubId}/courts` no devuelve `Location`: el contrato no tiene un `GET` de una sola pista.
 
 ## Sesión 11 – Dominio de `reservation`
 - `Reservation`, `BookingRules`, `PricingPolicy` y `CancellationPolicy`. Añade a `TimeSlot` (en `club` desde la sesión 8) los métodos del doc 02 que necesites.

@@ -5,6 +5,13 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate
+  jackson:
+    # Reject what Jackson would silently change: a day sent as 1 would be read as TUESDAY, and 90.5 minutes as 90.
+    datatype:
+      enum:
+        fail-on-numbers-for-enums: true
+    deserialization:
+      accept-float-as-int: false
 
 courtbook:
   # D15: an ADMIN invitation can be accepted until createdAt + this (R9).
